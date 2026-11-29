@@ -16,6 +16,11 @@ void Events_Poll()
                 Sys_Exit(0);
             } break;
 
+            case SDL_EVENT_KEY_DOWN:
+            {
+                printf("Key down\n");
+            } break;
+
             default:
                 break;
         }
