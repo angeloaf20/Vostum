@@ -1,13 +1,7 @@
-#ifndef R_MAIN_H
-#define R_MAIN_H
+#ifndef RENDER_H
+#define RENDER_H
 
-#include <vulkan/vulkan.h>
-
-struct vulkan_globals_t 
-{
-    VkDevice device;
-};
-
+struct vulkan_globals_t;
 extern vulkan_globals_t VulkanGlobals;
 
 void R_Init();

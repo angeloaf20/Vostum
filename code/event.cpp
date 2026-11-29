@@ -1,5 +1,6 @@
 #include "event.h"
-
+#include "system.h"
+#include <stdio.h>
 #include <SDL3/SDL.h>
 
 void Events_Poll()
@@ -11,7 +12,8 @@ void Events_Poll()
         {
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
             {
-                
+                printf("Close requested");
+                Sys_Exit(0);
             } break;
 
             default:

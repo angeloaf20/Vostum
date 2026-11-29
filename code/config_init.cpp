@@ -8,4 +8,5 @@ void Config_Init()
 
     GlobalConfig.width = 1280;
     GlobalConfig.height = 720;
+    GlobalConfig.hasExitKey = true;
 }

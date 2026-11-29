@@ -5,9 +5,12 @@ struct config_t
 {
     int width;
     int height;
+    bool hasExitKey;
+
+    SDL_Scancode exitKey;
 };
 
-config_t GlobalConfig;
+extern config_t GlobalConfig;
 
 static const char *ConfigPath = "";
 

@@ -1,4 +1,5 @@
 #include "system.h"
+#include "event.h"
 
 int main() 
 {
@@ -6,6 +7,7 @@ int main()
     
     while (true) 
     {
+        Events_Poll();
     }
 
     return 0;
