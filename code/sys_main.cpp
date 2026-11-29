@@ -43,7 +43,7 @@ void Sys_Exit(int code)
     exit(0);
 }
 
-void Sys_CheckResult(bool condition, const char *str)
+void Sys_Check(bool condition, const char *str)
 {
     if (!condition) {
         Sys_Error(str);
@@ -54,14 +54,12 @@ void Sys_CheckResult(bool condition, const char *str)
 // Used for fatal errors, i.e. SDL didn't initialize, couldn't create VkInstance, etc.
 void Sys_Error(const char *str)
 {
+    printf("%s\n", str);
+
     if (initialized_sdl)
     {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TeST", "MESSAGE", window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", str, window);
     }
-    else
-    {
-        printf("%s\n", str);
-    }
-
+    
     Sys_Exit(1);
 }

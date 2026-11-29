@@ -8,6 +8,7 @@ int main()
     while (true) 
     {
         Events_Poll();
+        Events_Process();
     }
 
     return 0;
