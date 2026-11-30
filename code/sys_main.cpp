@@ -5,7 +5,6 @@
 #include <stdio.h>
 
 static bool initialized_sdl = false;
-static SDL_Window *window;
 
 //  ===================
 //  Start up SDL, create window, start up Vulkan
@@ -20,13 +19,6 @@ void Sys_Init()
     {
 		Sys_Error("SDL_Init Failed!");
 	}
-
-    window = SDL_CreateWindow("Vostum", GlobalConfig.width, GlobalConfig.height, SDL_WINDOW_VULKAN);
-
-    if (window == nullptr) {
-        initialized_sdl = false;
-        Sys_Error("SDL_CreateWindow Failed!");
-    }
 
     R_Init();
 }
@@ -58,7 +50,7 @@ void Sys_Error(const char *str)
 
     if (initialized_sdl)
     {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", str, window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", str, nullptr);
     }
     
     Sys_Exit(1);

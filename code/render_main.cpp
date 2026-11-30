@@ -6,8 +6,13 @@
 #define VMA_IMPLEMENTATION
 #include <vma/vk_mem_alloc.h>
 
+#include <glm/glm.hpp>
+
+#include <tiny_obj_loader.h>
+
 #include <stdio.h>
 #include <vector>
+#include "config.h"
 
 struct vulkan_globals_t 
 {
@@ -17,9 +22,32 @@ struct vulkan_globals_t
     uint32_t graphicsQueueFamilyIndex;
     VkQueue queue;
     VmaAllocator allocator;
+    VkSurfaceKHR surface;
+    VkSwapchainKHR swapchain;
+    std::vector<VkImage> swapchainImages;
+    std::vector<VkImageView> swapchainImageViews;
+    VkImage depthImage;
+    VmaAllocation depthImageAllocation;
+    VkImageView depthImageView;
+    std::vector<VkCommandBuffer> commandBuffers;
+    VkCommandPool commandBufferPool;
+    VkPipeline pipeline;
+    VkPipelineLayout pipelineLayout;
+    VkBuffer vertexBuffer;
+    VmaAllocation vertexBufferAllocation;
 };
 
+struct Vertex {
+    glm::vec3 position;
+    glm::vec3 normal;
+    glm::vec2 uv;
+};
+
+constexpr uint32_t MaxFramesInFlight = 2;
+
 vulkan_globals_t VulkanGlobals;
+
+static SDL_Window *window;
 
 static VkInstance vkInstance;
 
@@ -188,24 +216,203 @@ static void Vk_SetupAllocator()
     char msg[256];
     snprintf(msg, 256, "vmaCreateAllocator Failed: %u", res);
     Sys_Check(VK_SUCCESS == res, msg);
+
+    printf("Vk Allocator set up\n");
+}
+
+static void Vk_SetupSurface()
+{
+    bool res = SDL_Vulkan_CreateSurface(window, vkInstance, nullptr, &VulkanGlobals.surface);
+    char msg[256];
+    snprintf(msg, 256, "SDL_Vulkan_CreateSurface Failed: %s", SDL_GetError());
+    Sys_Check(res, msg);
+
+    printf("Vk Surface set up\n");
 }
 
 static void Vk_SetupSwapchain()
 {
-    // SDL_Vulkan_CreateSurface()
+    VkSurfaceCapabilitiesKHR surfaceCaps{};
+    VkResult res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(VulkanGlobals.physicalDevice, VulkanGlobals.surface, &surfaceCaps);
+    char msg[256];
+    snprintf(msg, 256, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    VkExtent2D swapchainExtent =  surfaceCaps.currentExtent ;
+
+    if (surfaceCaps.currentExtent.width == 0xFFFFFFFF) {
+        swapchainExtent = { .width = static_cast<uint32_t>(GlobalConfig.width), .height = static_cast<uint32_t>(GlobalConfig.height) };
+    }
+
+    const VkFormat imageFormat = VK_FORMAT_B8G8R8A8_SRGB;
+    VkSwapchainCreateInfoKHR swapchainCI{
+        .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
+        .surface = VulkanGlobals.surface,
+        .minImageCount = surfaceCaps.minImageCount,
+        .imageFormat = imageFormat,
+        .imageColorSpace = VK_COLORSPACE_SRGB_NONLINEAR_KHR,
+        .imageExtent = {
+            .width = swapchainExtent.width,
+            .height = swapchainExtent.height
+        },
+        .imageArrayLayers = 1,
+        .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+        .preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
+        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+        .presentMode = VK_PRESENT_MODE_FIFO_KHR
+    };
+
+    res = vkCreateSwapchainKHR(VulkanGlobals.device, &swapchainCI, nullptr, &VulkanGlobals.swapchain);
+    snprintf(msg, 256, "vkCreateSwapchainKHR Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    uint32_t imageCount = 0;
+    vkGetSwapchainImagesKHR(VulkanGlobals.device, VulkanGlobals.swapchain, &imageCount, nullptr);
+    VulkanGlobals.swapchainImages.resize(imageCount);
+    vkGetSwapchainImagesKHR(VulkanGlobals.device, VulkanGlobals.swapchain, &imageCount, VulkanGlobals.swapchainImages.data());
+    VulkanGlobals.swapchainImageViews.resize(imageCount);
+
+    printf("Vk Swapchain set up\n");
+}
+
+static void Vk_SetupDepthAttachment()
+{
+    std::vector<VkFormat> depthFormatList{ VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT };
+    VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+    for (VkFormat &format : depthFormatList)
+    {
+        VkFormatProperties2 props{ .sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2 };
+        vkGetPhysicalDeviceFormatProperties2(VulkanGlobals.physicalDevice, format, &props);
+        if (props.formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)
+        {
+            depthFormat = format;
+            break;
+        }
+    }
+
+    VkImageCreateInfo depthImageCI{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+        .imageType = VK_IMAGE_TYPE_2D,
+        .format = depthFormat,
+        .extent = {
+            .width = static_cast<uint32_t>(GlobalConfig.width), 
+            .height = static_cast<uint32_t>(GlobalConfig.height),
+            .depth = 1 
+        },
+        .mipLevels = 1,
+        .arrayLayers = 1,
+        .samples = VK_SAMPLE_COUNT_1_BIT,
+        .tiling = VK_IMAGE_TILING_OPTIMAL,
+        .usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+        .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+    };
+
+    VmaAllocationCreateInfo allocCI{
+        .flags = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT,
+        .usage = VMA_MEMORY_USAGE_AUTO 
+    };
+
+    VkResult res = vmaCreateImage(VulkanGlobals.allocator, &depthImageCI, &allocCI, &VulkanGlobals.depthImage, &VulkanGlobals.depthImageAllocation, nullptr);
+    char msg[256];
+    snprintf(msg, 256, "vmaCreateImage Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    VkImageViewCreateInfo depthViewCI{ 
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+        .image = VulkanGlobals.depthImage,
+        .viewType = VK_IMAGE_VIEW_TYPE_2D,
+        .format = depthFormat,
+        .subresourceRange{ .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT, .levelCount = 1, .layerCount = 1 }
+    };
+
+    res = vkCreateImageView(VulkanGlobals.device, &depthViewCI, nullptr, &VulkanGlobals.depthImageView);
+    snprintf(msg, 256, "vkCreateImageView Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    printf("Created Vk depth image\n");
+}
+
+static void LoadMesh(const char *path)
+{
+    tinyobj::attrib_t attrib;
+    std::vector<tinyobj::shape_t> shapes;
+    std::vector<tinyobj::material_t> materials;
+    {
+        std::string warn, err;
+
+        bool res = (tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err, path));
+
+        char msg[256];
+        snprintf(msg, 256, "tinyobj::LoadObj Failed: %s, %s", warn.c_str(), err.c_str());
+        Sys_Check(res, msg);
+    }
+
+    const VkDeviceSize indexCount{shapes[0].mesh.indices.size()};   
+    std::vector<Vertex> vertices{};
+    std::vector<uint16_t> indices{};
+    // Load vertex and index data
+    for (auto& index : shapes[0].mesh.indices) {
+        Vertex v{
+            .position = { attrib.vertices[index.vertex_index * 3], -attrib.vertices[index.vertex_index * 3 + 1], attrib.vertices[index.vertex_index * 3 + 2] },
+            .normal = { attrib.normals[index.normal_index * 3], -attrib.normals[index.normal_index * 3 + 1], attrib.normals[index.normal_index * 3 + 2] },
+            .uv = { attrib.texcoords[index.texcoord_index * 2], 1.0 - attrib.texcoords[index.texcoord_index * 2 + 1] }
+        };
+        vertices.push_back(v);
+        indices.push_back(indices.size());
+    }
+
+    VkDeviceSize vertexBufferSize = sizeof(Vertex) * vertices.size();
+    VkDeviceSize indexBufferSize = sizeof(uint16_t) * indices.size();
+
+    printf("Vertex count: %zu, index count: %zu\n", vertices.size(), indices.size());
+
+    VkBufferCreateInfo bufferCI{
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        .size = vertexBufferSize + indexBufferSize,
+        .usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT
+    };
+
+    VmaAllocationCreateInfo bufferAllocCI{
+        .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+        .usage = VMA_MEMORY_USAGE_AUTO
+    };
+    
+    VmaAllocationInfo bufferAllocInfo{};
+    VkResult res = vmaCreateBuffer(VulkanGlobals.allocator, &bufferCI, &bufferAllocCI, &VulkanGlobals.vertexBuffer, &VulkanGlobals.vertexBufferAllocation, &bufferAllocInfo);
+
+    char msg[256];
+    snprintf(msg, 256, "vmaCreateBuffer Failed: %u\n", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    memcpy(bufferAllocInfo.pMappedData, vertices.data(), vertexBufferSize);
+    memcpy(((char*)bufferAllocInfo.pMappedData) + vertexBufferSize, indices.data(), indexBufferSize);
 }
 
 void R_Init()
 {
+    {
+        window = SDL_CreateWindow("Vostum", GlobalConfig.width, GlobalConfig.height, SDL_WINDOW_VULKAN);
+        char msg[256];
+        snprintf(msg, 256, "SDL_CreateWindow Failed: %s", SDL_GetError());
+        Sys_Check(window != nullptr, msg);
+    }
+
 	Vk_CreateInstance();
     Vk_SelectPhysicalDevice();
     Vk_SetupQueues();
     Vk_CreateDevice();
     Vk_SetupAllocator();
+    Vk_SetupSurface();
     Vk_SetupSwapchain();
+    Vk_SetupDepthAttachment();
+    LoadMesh("assets/suzanne.obj");
 }
 
 void R_End()
 {
+    vkDestroySwapchainKHR(VulkanGlobals.device, VulkanGlobals.swapchain, nullptr);
+	vkDestroySurfaceKHR(vkInstance, VulkanGlobals.surface, nullptr);
+    vkDestroyDevice(VulkanGlobals.device, nullptr);
     vkDestroyInstance(vkInstance, nullptr);
+    SDL_DestroyWindow(window);
 }
