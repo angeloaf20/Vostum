@@ -23,7 +23,7 @@ struct Vertex
 };
 
 
-static SDL_Window *window;
+static SDL_Window* window;
 
 static void SetupWindow()
 {
@@ -58,7 +58,7 @@ static void DX_InitD3D11()
 
     // Init factory
     {
-        IDXGIFactory1 *factory = nullptr;
+        IDXGIFactory1* factory = nullptr;
         hr = CreateDXGIFactory1(IID_PPV_ARGS(&factory));
 
         char msg[256];
@@ -75,8 +75,8 @@ static void DX_InitD3D11()
 
     // Init device & device context
     {
-        ID3D11Device *device = nullptr;
-        ID3D11DeviceContext *deviceContext = nullptr;
+        ID3D11Device* device = nullptr;
+        ID3D11DeviceContext* deviceContext = nullptr;
         const D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_11_0 };
 
         hr = D3D11CreateDevice(

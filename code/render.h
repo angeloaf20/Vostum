@@ -11,6 +11,9 @@ struct render_globals_t
 
 extern render_globals_t RenderGlobals;
 
+ID3D11RenderTargetView* backbufferRTV;
+ID3D11DepthStencilView* depthbufferDSV;
+
 void R_Init();
 void R_End();
 void R_BeginFrame();
