@@ -5,12 +5,8 @@ project(Vostum)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Vulkan REQUIRED COMPONENTS glslang glslangValidator SPIRV-Tools volk)
-
 add_subdirectory("thirdparty/SDL3")
-add_subdirectory("thirdparty/vk-bootstrap")
 add_subdirectory("thirdparty/glm")
-add_subdirectory("thirdparty/vma")
 add_subdirectory("thirdparty/tiny_gltf")
 add_subdirectory("thirdparty/tinyobjloader")
 
@@ -29,4 +25,4 @@ add_executable(Vostum
 
 target_include_directories(Vostum PUBLIC "code")
 
-target_link_libraries(Vostum PRIVATE Vulkan::Vulkan Vulkan::volk GPUOpen::VulkanMemoryAllocator SDL3::SDL3 vk-bootstrap glm tiny_gltf tinyobjloader)
+target_link_libraries(Vostum PRIVATE d3d11 dxgi d3dcompiler SDL3::SDL3 glm tiny_gltf tinyobjloader)

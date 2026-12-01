@@ -7,7 +7,7 @@
 static bool initialized_sdl = false;
 
 //  ===================
-//  Start up SDL, create window, start up Vulkan
+//  Start up subsystems
 //  ===================
 void Sys_Init()
 {
@@ -23,7 +23,9 @@ void Sys_Init()
     R_Init();
 }
 
-
+//  ===================
+//  Shut down subsystems and exit program
+//  ===================
 void Sys_Exit(int code)
 {
     R_End();
@@ -35,6 +37,9 @@ void Sys_Exit(int code)
     exit(0);
 }
 
+//  ===================
+//  Fatal error check. If some condition isn't met and a subsystem relies on it, shut the whole thing down
+//  ===================
 void Sys_Check(bool condition, const char *str)
 {
     if (!condition) {
@@ -42,8 +47,10 @@ void Sys_Check(bool condition, const char *str)
     }
 }
 
-// Display an error message and then exit the program. 
-// Used for fatal errors, i.e. SDL didn't initialize, couldn't create VkInstance, etc.
+//  ===================
+//  Display an error popup window and log in the console. If SDL isn't initialized, just
+//  log to the terminal.
+//  ===================
 void Sys_Error(const char *str)
 {
     printf("%s\n", str);
