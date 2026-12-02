@@ -7,6 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Vulkan REQUIRED COMPONENTS glslang glslangValidator SPIRV-Tools volk)
 
+option(SDL_TEST_LIBRARY OFF)
+
 add_subdirectory("thirdparty/SDL3")
 add_subdirectory("thirdparty/vk-bootstrap")
 add_subdirectory("thirdparty/glm")

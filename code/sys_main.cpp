@@ -48,9 +48,10 @@ void Sys_Error(const char *str)
 {
     printf("%s\n", str);
 
-    if (initialized_sdl)
+    if (initialized_sdl && window)
     {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", str, nullptr);
+        printf("Window initialized, displaying message box error\n");
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", str, window);
     }
     
     Sys_Exit(1);

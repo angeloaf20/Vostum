@@ -1,19 +1,20 @@
 #include "render.h"
 #include "system.h"
+#include "config.h"
 
 #include <SDL3/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
 #define VMA_IMPLEMENTATION
 #include <vma/vk_mem_alloc.h>
-
 #include <glm/glm.hpp>
-
 #include <tiny_obj_loader.h>
 
 #include <stdio.h>
 #include <vector>
-#include "config.h"
+#include <array>
 
+constexpr uint32_t maxFramesInFlight = 2;
+ 
 struct vulkan_globals_t 
 {
     VkDevice device;
@@ -29,12 +30,15 @@ struct vulkan_globals_t
     VkImage depthImage;
     VmaAllocation depthImageAllocation;
     VkImageView depthImageView;
-    std::vector<VkCommandBuffer> commandBuffers;
+    std::array<VkCommandBuffer, maxFramesInFlight> commandBuffers;
     VkCommandPool commandBufferPool;
     VkPipeline pipeline;
     VkPipelineLayout pipelineLayout;
     VkBuffer vertexBuffer;
     VmaAllocation vertexBufferAllocation;
+    std::array<VkFence, maxFramesInFlight> fences;
+    std::array<VkSemaphore, maxFramesInFlight> imageAquireSemaphores;
+    std::vector<VkSemaphore> renderCompleteSemaphores;
 };
 
 struct Vertex {
@@ -47,7 +51,7 @@ constexpr uint32_t MaxFramesInFlight = 2;
 
 vulkan_globals_t VulkanGlobals;
 
-static SDL_Window *window;
+SDL_Window *window;
 
 static VkInstance vkInstance;
 
@@ -131,8 +135,10 @@ static void Vk_SetupQueues()
     std::vector<VkQueueFamilyProperties> queueFamilies(queueFamCnt);
     vkGetPhysicalDeviceQueueFamilyProperties(VulkanGlobals.physicalDevice, &queueFamCnt, queueFamilies.data());
     uint32_t queueFam = 0;
-    for (size_t i = 0; i < queueFamilies.size(); i++) {
-        if (queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+    for (size_t i = 0; i < queueFamilies.size(); i++) 
+    {
+        if (queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) 
+        {
             queueFam = i;
             break;
         }
@@ -332,6 +338,71 @@ static void Vk_SetupDepthAttachment()
     printf("Created Vk depth image\n");
 }
 
+static void Vk_SetupSemaphores()
+{
+    char msg[256];
+    VkResult res;
+
+    VkSemaphoreCreateInfo semaphoreCI{
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO
+    };
+
+    VkFenceCreateInfo fenceCI{
+        .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+        .flags = VK_FENCE_CREATE_SIGNALED_BIT
+    };
+
+    for (auto i = 0 ; i < maxFramesInFlight; i++)
+    {
+        res = vkCreateFence(VulkanGlobals.device, &fenceCI, nullptr, &VulkanGlobals.fences[i]);
+        snprintf(msg, 256, "vkCreateFence Failed: %u", res);
+        Sys_Check(VK_SUCCESS == res, msg);
+
+        res = vkCreateSemaphore(VulkanGlobals.device, &semaphoreCI, nullptr, &VulkanGlobals.imageAquireSemaphores[i]);
+        snprintf(msg, 256, "vkCreateFence Failed: %u", res);
+        Sys_Check(VK_SUCCESS == res, msg);
+    }
+
+    VulkanGlobals.renderCompleteSemaphores.resize(VulkanGlobals.swapchainImages.size());
+    for (auto &semaphore : VulkanGlobals.renderCompleteSemaphores)
+    {
+        res = vkCreateSemaphore(VulkanGlobals.device, &semaphoreCI, nullptr, &semaphore); 
+        snprintf(msg, 256, "vkCreateFence Failed: %u", res);
+        Sys_Check(VK_SUCCESS == res, msg);
+    }
+
+    printf("Vk setup Semaphores and fences\n");
+}
+
+static void Vk_SetupCommandBuffers()
+{
+    VkResult res;
+    char msg[256];
+
+    VkCommandPoolCreateInfo commandPoolCI{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+        .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
+        .queueFamilyIndex = VulkanGlobals.graphicsQueueFamilyIndex
+    };
+
+    res = vkCreateCommandPool(VulkanGlobals.device, &commandPoolCI, nullptr, &VulkanGlobals.commandBufferPool);
+    snprintf(msg, 256, "vkCreateCommandPool Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+    printf("Vk created CommandPool\n");
+
+    VkCommandBufferAllocateInfo commandBufferAllocInfo{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+        .commandPool = VulkanGlobals.commandBufferPool,
+        .commandBufferCount = maxFramesInFlight
+    };
+
+    res = vkAllocateCommandBuffers(VulkanGlobals.device, &commandBufferAllocInfo, VulkanGlobals.commandBuffers.data());
+    snprintf(msg, 256, "vkAllocateCommandBuffers Failed: %u", res);
+    Sys_Check(VK_SUCCESS == res, msg);
+
+    printf("Vk setup Command Buffers\n");
+}
+
 static void LoadMesh(const char *path)
 {
     tinyobj::attrib_t attrib;
@@ -405,11 +476,24 @@ void R_Init()
     Vk_SetupSurface();
     Vk_SetupSwapchain();
     Vk_SetupDepthAttachment();
-    LoadMesh("assets/suzanne.obj");
+    Vk_SetupSemaphores();
+    Vk_SetupCommandBuffers();
+    // LoadMesh("assets/suzanne.obj");
 }
 
 void R_End()
 {
+    //for (auto i = VulkanGlobals.swapchainImageViews.size() - 1; i >= 0; i--)
+    //{
+    //    vkDestroyImageView(VulkanGlobals.device, VulkanGlobals.swapchainImageViews[i], nullptr);
+    //}
+
+    //for (auto i = VulkanGlobals.swapchainImages.size() - 1; i >= 0; i--)
+    //{
+    //    vkDestroyImage(VulkanGlobals.device, VulkanGlobals.swapchainImages[i], nullptr);
+    //}
+
+    vkDestroyImageView(VulkanGlobals.device, VulkanGlobals.depthImageView, nullptr);
     vkDestroySwapchainKHR(VulkanGlobals.device, VulkanGlobals.swapchain, nullptr);
 	vkDestroySurfaceKHR(vkInstance, VulkanGlobals.surface, nullptr);
     vkDestroyDevice(VulkanGlobals.device, nullptr);
