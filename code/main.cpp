@@ -1,15 +1,7 @@
-#include "system.h"
-#include "event.h"
+#include "engine.h"
 
 int main() 
 {
-    Sys_Init();
-    
-    while (true) 
-    {
-        Events_Poll();
-        Events_Process();
-    }
-
+	Engine engine;
     return 0;
 }

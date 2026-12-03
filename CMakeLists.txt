@@ -18,16 +18,9 @@ add_subdirectory("thirdparty/tinyobjloader")
 
 add_executable(Vostum 
     "code/main.cpp" 
-    "code/system.h" 
-    "code/render.h" 
-    "code/render_main.cpp" 
-    "code/sys_main.cpp"
-    "code/input.h" 
-    "code/config.h" 
-    "code/config_init.cpp"
-    "code/event.h"
-    "code/input.cpp"
-    "code/event.cpp")
+	"code/renderer.hpp"
+	"code/renderer.cpp"
+)
 
 target_include_directories(Vostum PUBLIC "code")
 
