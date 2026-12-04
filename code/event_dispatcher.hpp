@@ -14,7 +14,24 @@ namespace ve {
 	{
 	public:
 		virtual void Process() = 0;
+
+		/*
+		template<typename T>
+		void RegisterListener(std::shared_ptr<EventListener<T>>& listener) {}
+
+		template<typename T>
+		void UnregisterListener(std::shared_ptr<EventListener<T>>& listener) {}
+
+		void PushEvent(std::shared_ptr<IEvent> event) {}
+
+		void Trigger(std::shared_ptr<IEvent> event) {}
+		*/
+
 	};
+
+	using EventQueue = std::queue<std::shared_ptr<IEvent>>;
+	using EventList = std::vector<std::shared_ptr<IEventListener>>;
+	using EventMap = std::unordered_map<std::type_index, EventList>;
 
 	class EventDispatcherService : public BaseService<IEventDispatcherService>
 	{
@@ -22,10 +39,10 @@ namespace ve {
 		EventDispatcherService();
 
 		template<typename T>
-		void RegisterListener(std::shared_ptr<EventListener<T>>& listener);
+		void RegisterListener(const std::shared_ptr<EventListener<T>>& listener);
 
 		template<typename T>
-		void UnregisterListener(std::shared_ptr<EventListener<T>>& listener);
+		void UnregisterListener(const std::shared_ptr<EventListener<T>>& listener);
 
 		void PushEvent(std::shared_ptr<IEvent> event);
 
@@ -34,18 +51,37 @@ namespace ve {
 		virtual void Process() override;
 
 	private:
-		std::queue<std::shared_ptr<IEvent>> m_eventQueue;
-		std::unordered_map<std::type_index, std::vector<std::shared_ptr<IEventListener>>> m_eventListeners;
+		EventQueue m_eventQueue;
+		EventMap m_eventListeners;
 	};
 
 	template<typename T>
-	inline void EventDispatcherService::RegisterListener(std::shared_ptr<EventListener<T>>& listener)
+	inline void EventDispatcherService::RegisterListener(const std::shared_ptr<EventListener<T>>& listener)
 	{
+		auto typeIndex = std::type_index(typeid(T));	
+
+		if (m_eventListeners.find(typeIndex) == m_eventListeners.end())
+		{
+			std::vector<T> listeners = {};
+			listeners.emplace_back(std::move(listener));
+			m_eventListeners[typeIndex] = listeners;
+		}
+		else 
+		{
+			auto listeners = m_eventListeners[typeIndex];
+			listeners.emplace_back(listener);
+		}
 	}
 
 	template<typename T>
-	inline void EventDispatcherService::UnregisterListener(std::shared_ptr<EventListener<T>>& listener)
+	inline void EventDispatcherService::UnregisterListener(const std::shared_ptr<EventListener<T>>& listener)
 	{
+		auto typeIndex = std::type_index(typeid(T));	
+		if (m_eventListeners.find(typeIndex) != m_eventListeners.end()) 
+		{
+			auto listeners = m_eventListeners[typeIndex];	
+			listeners.erase(listener);
+		}
 	}
 }
 

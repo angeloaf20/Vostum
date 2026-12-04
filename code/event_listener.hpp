@@ -32,12 +32,17 @@ namespace ve {
 		{
 		}
 
+		virtual std::type_index GetTypeIndex() override
+		{
+			return std::type_index(typeid(EventType));
+		}
+
 	private:
 		virtual void Call(const IEvent& event) override
 		{
 			if (event.GetTypeIndex() == std::type_index(typeid(EventType)))
 			{
-				m_callback(event);	
+				m_callback(static_cast<const EventType&>(event));	
 			}
 		}
 

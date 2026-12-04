@@ -2,9 +2,4 @@
 
 namespace ve {
 		
-
-	void EventDispatcherService::Process()
-	{
-
-	}
 }

@@ -1,4 +1,5 @@
 #include "window_service.hpp"
+#include "event_dispatcher.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -6,7 +7,8 @@
 #include <string>
 
 namespace ve {
-	RenderWindow::RenderWindow(int width, int height) :
+	RenderWindow::RenderWindow(std::shared_ptr<ServiceLocator> serviceLocator, int width, int height) :
+		m_serviceLocator{ serviceLocator },
 		m_width{ width },
 		m_height{ height }
 	{
@@ -30,6 +32,8 @@ namespace ve {
 
     void RenderWindow::PollEvents()
     {
+		auto dispatcher = std::static_pointer_cast<EventDispatcherService>(m_serviceLocator->GetService<IEventDispatcherService>());
+
 		SDL_Event event;
 		while (SDL_PollEvent(&event))
 		{
@@ -38,8 +42,7 @@ namespace ve {
 				case SDL_EVENT_QUIT:
 				case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 				{
-					// TODO: Push event here
-					exit(0);
+					dispatcher->Trigger(std::make_shared<WindowCloseEvent>());
 				} break;
 			}
 		}

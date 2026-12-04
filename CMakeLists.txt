@@ -29,7 +29,14 @@ add_executable(Vostum
 	"code/core.hpp"
 	"code/engine.hpp"
 	"code/engine.cpp"
+	"code/event.hpp"
 	"code/event.cpp"
+	"code/event_dispatcher.hpp"
+	"code/event_dispatcher.cpp"
+	"code/event_listener.hpp"
+	"code/event_listener.cpp"
+	"code/service_locator.hpp"
+	"code/service_locator.cpp"
 )
 
 target_include_directories(Vostum PUBLIC "code")
