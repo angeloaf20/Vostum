@@ -7,7 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Vulkan REQUIRED COMPONENTS glslang glslangValidator SPIRV-Tools volk)
 
+option(SDL_EXAMPLES OFF)
 option(SDL_TEST_LIBRARY OFF)
+option(SDL_EXAMPLES_LINK_SHARED OFF)
 
 add_subdirectory("thirdparty/SDL3")
 add_subdirectory("thirdparty/vk-bootstrap")
@@ -27,6 +29,7 @@ add_executable(Vostum
 	"code/core.hpp"
 	"code/engine.hpp"
 	"code/engine.cpp"
+	"code/event.cpp"
 )
 
 target_include_directories(Vostum PUBLIC "code")

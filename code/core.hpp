@@ -2,39 +2,30 @@
 #define CORE_HPP
 
 #include <string>
-#include "service.hpp"
-
-namespace vk {
-	enum class Result;
-}
+#include <fstream>
 
 namespace ve {
-	class ILogger : IService
+	class ILogger 
 	{
 	public:
-		virtual ~ILogger() {}
-
+		virtual ~ILogger() = default;
+		
 		virtual void Log(const std::string &msg) = 0;
 	};
 
-	class DebugLogger : public BaseService<ILogger>
+	class DebugLogger : public ILogger
 	{
 	public:
-		DebugLogger();
-		~DebugLogger();	
-
 		virtual void Log(const std::string& msg) override;
 	};
 
-	class ConsoleLogger : public BaseService<ILogger>
+	class ConsoleLogger : public ILogger
 	{
 	public:
-		ConsoleLogger();
-		
 		virtual void Log(const std::string& msg) override;
 	};
 
-	class FileLogger : public BaseService<ILogger>
+	class FileLogger : public ILogger 
 	{
 	public:
 		FileLogger();
@@ -42,7 +33,7 @@ namespace ve {
 		virtual void Log(const std::string& msg) override;
 
 	private:
-		FILE* m_logFile;
+		std::ofstream m_logFile;
 	};
 
 }

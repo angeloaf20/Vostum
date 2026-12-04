@@ -1,21 +1,23 @@
 #include "core.hpp"
 #include <vulkan/vulkan.hpp>
+#include "engine.hpp"
+#include <print>
 
 namespace ve {
-	void Check(bool res) {
-		if (!res) {
-			Log("Fail check");
-			std::exit(1);
-		}
+	void DebugLogger::Log(const std::string& msg) {
+		std::println("{}\n", msg);
 	}
 
-	void Check(vk::Result res) {
-		if (vk::Result::eSuccess != res) {
-			std::exit(1);
-		}
+	void ConsoleLogger::Log(const std::string& msg) {
+
 	}
 
-	void Log(const std::string& msg) {
+	FileLogger::FileLogger()
+	{
+		m_logFile = std::ofstream{ "Logs.txt" };
+	}
 
+	void FileLogger::Log(const std::string& msg) {
+		m_logFile << msg << "\n";	
 	}
 }
