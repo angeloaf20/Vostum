@@ -63,8 +63,8 @@ namespace ve {
 		if (m_eventListeners.find(typeIndex) == m_eventListeners.end())
 		{
 			std::vector<T> listeners = {};
-			listeners.emplace_back(std::move(listener));
-			m_eventListeners[typeIndex] = listeners;
+			listeners.emplace_back(listener);
+			m_eventListeners.emplace(typeIndex, listeners);
 		}
 		else 
 		{

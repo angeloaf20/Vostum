@@ -34,7 +34,7 @@ namespace ve {
 
 	bool Engine::InitSubsystems() {
 		auto dispatcher = std::make_shared<EventDispatcherService>();
-		auto window = std::make_shared<RenderWindow>(std::make_shared<ServiceLocator>(m_serviceLocator), 1280, 720);
+		auto window = std::make_shared<RenderWindow>(m_serviceLocator.get(), 1280, 720);
 		auto renderer = std::make_shared<RenderService>(window);
 
 		if(!dispatcher) {

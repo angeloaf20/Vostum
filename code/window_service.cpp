@@ -7,7 +7,7 @@
 #include <string>
 
 namespace ve {
-	RenderWindow::RenderWindow(std::shared_ptr<ServiceLocator> serviceLocator, int width, int height) :
+	RenderWindow::RenderWindow(ServiceLocator* serviceLocator, int width, int height) :
 		m_serviceLocator{ serviceLocator },
 		m_width{ width },
 		m_height{ height }

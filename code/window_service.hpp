@@ -20,7 +20,7 @@ namespace ve {
 	class RenderWindow : public BaseService<IWindowService>
 	{
 	public:
-		RenderWindow(std::shared_ptr<ServiceLocator> serviceLocator, int width, int height);
+		RenderWindow(ServiceLocator* serviceLocator, int width, int height);
 		~RenderWindow();
 
 		void PollEvents() override;
@@ -28,7 +28,7 @@ namespace ve {
 		int GetHeight() const override;
 
 	private:
-		std::shared_ptr<ServiceLocator> m_serviceLocator;
+		ServiceLocator* m_serviceLocator;
 		WindowHandle m_windowHandle = nullptr;
 		int m_width;
 		int m_height;
