@@ -34,15 +34,21 @@ namespace ve {
     {
 		auto dispatcher = std::static_pointer_cast<EventDispatcherService>(m_serviceLocator->GetService<IEventDispatcherService>());
 
-		SDL_Event event;
-		while (SDL_PollEvent(&event))
+		SDL_Event ev;
+		while (SDL_PollEvent(&ev))
 		{
-			switch (event.type)
+			switch (ev.type)
 			{
 				case SDL_EVENT_QUIT:
-				case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 				{
-					dispatcher->Trigger(std::make_shared<WindowCloseEvent>());
+					auto event = std::make_shared<WindowCloseEvent>();
+					dispatcher->Trigger(event);
+				} break;
+
+				case SDL_EVENT_KEY_DOWN:
+				{
+					auto event = std::make_shared<KeyDownEvent>(ev.key.scancode);
+					dispatcher->PushEvent(event);
 				} break;
 			}
 		}

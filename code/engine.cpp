@@ -7,7 +7,7 @@
 namespace ve {
 	Engine::Engine() :
 		m_serviceLocator(std::make_unique<ServiceLocator>()),
-		m_closeListener{ [this](const WindowCloseEvent& event) { m_running = false; } }
+		m_closeListener{ [this](const WindowCloseEvent&) { m_running = false; printf("CloseListener\n"); } }
 	{
 	}
 
@@ -23,6 +23,11 @@ namespace ve {
 		auto dispatcher = std::static_pointer_cast<EventDispatcherService>(m_serviceLocator->GetService<IEventDispatcherService>());
 
 		dispatcher->RegisterListener(std::make_shared<EventListener<WindowCloseEvent>>(m_closeListener));
+
+		{
+			auto listener = EventListener<KeyDownEvent>{ [](const KeyDownEvent& event) { printf("Key: %u\n", event.key); } };
+			dispatcher->RegisterListener(std::make_shared<EventListener<KeyDownEvent>>(listener));
+		}
 
 		while (m_running) {
 			window->PollEvents();

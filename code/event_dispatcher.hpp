@@ -14,19 +14,6 @@ namespace ve {
 	{
 	public:
 		virtual void Process() = 0;
-
-		/*
-		template<typename T>
-		void RegisterListener(std::shared_ptr<EventListener<T>>& listener) {}
-
-		template<typename T>
-		void UnregisterListener(std::shared_ptr<EventListener<T>>& listener) {}
-
-		void PushEvent(std::shared_ptr<IEvent> event) {}
-
-		void Trigger(std::shared_ptr<IEvent> event) {}
-		*/
-
 	};
 
 	using EventQueue = std::queue<std::shared_ptr<IEvent>>;
@@ -39,14 +26,16 @@ namespace ve {
 		EventDispatcherService();
 
 		template<typename T>
-		void RegisterListener(const std::shared_ptr<EventListener<T>>& listener);
+		void RegisterListener(std::shared_ptr<EventListener<T>> listener);
 
 		template<typename T>
 		void UnregisterListener(const std::shared_ptr<EventListener<T>>& listener);
 
-		void PushEvent(std::shared_ptr<IEvent> event);
+		template<typename T>
+		void PushEvent(std::shared_ptr<T> event);
 
-		void Trigger(std::shared_ptr<IEvent> event);
+		template<typename T>
+		void Trigger(std::shared_ptr<T> event);
 
 		virtual void Process() override;
 
@@ -56,15 +45,15 @@ namespace ve {
 	};
 
 	template<typename T>
-	inline void EventDispatcherService::RegisterListener(const std::shared_ptr<EventListener<T>>& listener)
+	inline void EventDispatcherService::RegisterListener(std::shared_ptr<EventListener<T>> listener)
 	{
+		static_assert(std::is_base_of<IEvent, T>::value, "Event does not derive from IEvent");
+
 		auto typeIndex = std::type_index(typeid(T));	
 
 		if (m_eventListeners.find(typeIndex) == m_eventListeners.end())
 		{
-			std::vector<T> listeners = {};
-			listeners.emplace_back(listener);
-			m_eventListeners.emplace(typeIndex, listeners);
+			m_eventListeners[typeIndex].emplace_back(std::move(listener));
 		}
 		else 
 		{
@@ -82,6 +71,31 @@ namespace ve {
 			auto listeners = m_eventListeners[typeIndex];	
 			listeners.erase(listener);
 		}
+	}
+
+	template<typename T>
+	inline void EventDispatcherService::Trigger(std::shared_ptr<T> event)
+	{
+		static_assert(std::is_base_of<IEvent, T>::value, "Event does not derive from IEvent");
+
+		auto typeIndex = event->GetTypeIndex();
+		
+		if (m_eventListeners.find(typeIndex) != m_eventListeners.end())
+		{
+			auto listeners = m_eventListeners[typeIndex];
+			for (auto& listener : listeners)
+			{
+				listener->Execute(*event);
+			}
+		}
+	}
+
+	template<typename T>
+	inline void EventDispatcherService::PushEvent(std::shared_ptr<T> event)
+	{
+		static_assert(std::is_base_of<IEvent, T>::value, "Event does not derive from IEvent");
+
+		m_eventQueue.emplace(event);
 	}
 }
 

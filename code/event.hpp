@@ -21,6 +21,18 @@ namespace ve {
 	{
 		DEFINE_EVENT_TYPE(WindowCloseEvent)
 	};	
+
+	struct KeyDownEvent : public IEvent
+	{
+		KeyDownEvent(unsigned char key) :
+			key{ key }
+		{
+		}
+
+		unsigned char key;
+
+		DEFINE_EVENT_TYPE(KeyDownEvent)
+	};
 }
 
 #endif
