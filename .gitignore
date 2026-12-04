@@ -1,3 +1,5 @@
-.github
-build
+.cache/
+.github/
 .vs/
+build/
+
