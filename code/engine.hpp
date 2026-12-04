@@ -58,7 +58,15 @@ namespace ve {
 	template<typename T>
 	std::shared_ptr<T> Engine::GetService()
 	{
-		return nullptr;
+		std::lock_guard<std::mutex> lock(m_mutex);
+		auto typeIndex = std::type_index(typeid(T));
+		auto it = m_services.find(typeIndex);
+
+		if (it == m_services.end()) {
+			return nullptr;
+		}
+
+		return std::static_pointer_cast<T>(it->second);
 	}
 }
 

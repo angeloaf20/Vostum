@@ -9,6 +9,8 @@ namespace ve {
 	{
 	public:
 		virtual void PollEvents() = 0;
+		virtual int GetWidth() const = 0;
+		virtual int GetHeight() const = 0;
 
 	protected:
 		WindowHandle m_windowHandle = nullptr;
@@ -17,10 +19,12 @@ namespace ve {
 	class RenderWindow : public BaseService<IWindowService>
 	{
 	public:
-		RenderWindow();
+		RenderWindow(int width, int height);
 		~RenderWindow();
 
 		void PollEvents() override;
+		int GetWidth() const override;
+		int GetHeight() const override;
 
 	private:
 		WindowHandle m_windowHandle = nullptr;
