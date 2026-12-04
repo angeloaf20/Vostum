@@ -1,0 +1,33 @@
+#ifndef RENDER_WINDOW_HPP
+#define RENDER_WINDOW_HPP
+
+#include "service.hpp"
+#include "window_handle.hpp"
+
+namespace ve {
+	class IWindowService : public IService
+	{
+	public:
+		virtual void PollEvents() = 0;
+
+	protected:
+		WindowHandle m_windowHandle = nullptr;
+	};
+
+	class RenderWindow : public BaseService<IWindowService>
+	{
+	public:
+		RenderWindow();
+		~RenderWindow();
+
+		void PollEvents() override;
+
+	private:
+		WindowHandle m_windowHandle = nullptr;
+		int m_width;
+		int m_height;
+	};
+}
+
+
+#endif

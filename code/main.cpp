@@ -1,7 +1,7 @@
-#include "engine.h"
+#include "engine.hpp"
 
 int main() 
 {
-	Engine engine;
-    return 0;
+	ve::Engine engine;
+    return engine.Run();
 }
