@@ -12,8 +12,6 @@ namespace ve {
 		m_width{ width },
 		m_height{ height }
 	{
-		SDL_Log("RenderWindow::RenderWindow");
-
 		if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
 			throw std::runtime_error(std::string("SDL_InitSubsystem failed: {}", SDL_GetError()));	
 		}
@@ -25,7 +23,6 @@ namespace ve {
 
 	RenderWindow::~RenderWindow()
 	{
-		SDL_Log("RenderWindow::~RenderWindow");
 		SDL_DestroyWindow(m_windowHandle);
 		SDL_QuitSubSystem(SDL_INIT_VIDEO);
 	}

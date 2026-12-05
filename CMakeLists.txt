@@ -37,7 +37,7 @@ add_executable(Vostum
 	"code/event_listener.cpp"
 	"code/service_locator.hpp"
 	"code/service_locator.cpp"
-)
+ "code/input_service.cpp")
 
 target_include_directories(Vostum PUBLIC "code")
 
