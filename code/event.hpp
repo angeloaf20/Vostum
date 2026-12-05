@@ -22,16 +22,60 @@ namespace ve {
 		DEFINE_EVENT_TYPE(WindowCloseEvent)
 	};	
 
-	struct KeyDownEvent : public IEvent
+	struct KeyEvent : public IEvent
 	{
-		KeyDownEvent(unsigned char key) :
-			key{ key }
+		KeyEvent(unsigned char key, bool down) :
+			key{ key },
+			down{ down }
 		{
 		}
 
 		unsigned char key;
+		bool down;
 
-		DEFINE_EVENT_TYPE(KeyDownEvent)
+		DEFINE_EVENT_TYPE(KeyEvent)
+	};
+
+	struct MouseButtonEvent : public IEvent
+	{
+		MouseButtonEvent(int button, bool down) :
+			button{ button },
+			down{ down }
+		{
+		}
+
+		int button;
+		bool down;	
+
+		DEFINE_EVENT_TYPE(MouseEvent)
+	};
+
+	struct MouseMoveEvent : public IEvent
+	{
+		MouseMoveEvent(float x, float y, float relX, float relY) :
+			x{ x },
+			y{ y },
+			relX{ relX },
+			relY{ relY }
+		{
+		}
+		
+		float x, y;
+		float relX, relY;
+
+		DEFINE_EVENT_TYPE(MouseMoveEvent)
+	};
+
+	struct MouseWheelEvent : public IEvent
+	{
+		MouseWheelEvent(float amount) :
+			amount{ amount }
+		{
+		}
+
+		float amount;
+
+		DEFINE_EVENT_TYPE(MouseWheelEvent)
 	};
 }
 

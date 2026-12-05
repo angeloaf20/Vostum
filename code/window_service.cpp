@@ -1,4 +1,5 @@
 #include "window_service.hpp"
+#include "SDL3/SDL_events.h"
 #include "event_dispatcher.hpp"
 
 #include <SDL3/SDL.h>
@@ -42,10 +43,30 @@ namespace ve {
 					dispatcher->Trigger(event);
 				} break;
 
+				case SDL_EVENT_KEY_UP:
 				case SDL_EVENT_KEY_DOWN:
 				{
-					auto event = std::make_shared<KeyDownEvent>(ev.key.scancode);
+					auto event = std::make_shared<KeyEvent>(ev.key.scancode, ev.key.down);
 					dispatcher->PushEvent(event);
+				} break;
+
+				case SDL_EVENT_MOUSE_BUTTON_DOWN:
+				case SDL_EVENT_MOUSE_BUTTON_UP:
+				{
+					MouseButtonEvent mouse{ ev.button.down, ev.button.down};
+					dispatcher->PushEvent(std::make_shared<MouseButtonEvent>(mouse));
+				} break;
+
+				case SDL_EVENT_MOUSE_MOTION:
+				{ 
+					MouseMoveEvent mouse{ ev.motion.x, ev.motion.y, ev.motion.xrel, ev.motion.yrel };
+					dispatcher->PushEvent(std::make_shared<MouseMoveEvent>(mouse));
+				} break;
+				
+				case SDL_EVENT_MOUSE_WHEEL:
+				{
+					MouseWheelEvent event{ ev.wheel.mouse_y };
+					dispatcher->PushEvent(std::make_shared<MouseWheelEvent>(event));
 				} break;
 			}
 		}
