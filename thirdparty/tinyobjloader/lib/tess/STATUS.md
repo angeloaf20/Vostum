@@ -1,0 +1,301 @@
+# Acceptance ledger
+
+Implemented against `../../robust-ngon-remeshing-c11-lean4-prompt.md`.
+Release evidence below was collected on 2026-11-14. The deliverable is a bounded
+reference library, not a convergence guarantee or full C refinement proof.
+
+## Milestones delivered
+
+1. **Contract/arithmetic:** standalone strict C11 public API; exact binary64 and
+   rational input, checked signed limbs/normalized rationals, bounded operations,
+   custom allocators, typed failure statuses, diagnostics and independent oracles.
+2. **Seed/reference:** exact chart/ring/hole validation, deterministic visibility
+   graph/left-witness rotation triangulation, bounded Lawson legalization,
+   planar and frozen-graph modes, independent projected/topology/3D validation.
+3. **Certified output:** pinned Lean/mathlib, executable bounded V1/V2 decoders,
+   full checker soundness, coverage/shared-simplex/graph-homeomorphism proofs,
+   exact ordered feature-chain preservation and symmetric Euclidean height bound,
+   caller-held frozen-seed/run binding and actual rounded-coordinate artifacts.
+4. **Physical-area remeshing:** target-area/count modes, certified fixed count
+   target, implicit creases, tagged user seed edges, bounded split/collapse/flip/
+   relocation schedule, local objective deltas and full candidate validation,
+   exact overlays, transactional rollback, checked binary64 export and reports.
+5. **Release/performance:** conservative exact closed AABB acceleration with slow
+   differential references; GCC/Clang/sanitizer/proof checks; fuzz/adversarial/
+   corruption/fault tests; optional tinyobjloader OBJ loader/writer adapter;
+   assembled-asset audit and sidecar verification; examples, CI, measured quality
+   and resource reports, research notes and explicit proof-to-code/trust matrix.
+
+The full native matrix passes: GCC Release **22/22** (66.48 seconds, including
+Lean and actual OBJ certificate association), Clang Release **20/20** (21.77
+seconds). Clang AddressSanitizer/UndefinedBehaviorSanitizer passes **20/20**
+(319.64 seconds), with no sanitizer findings. Standalone source-copy, installed-public-header
+client and parent opt-in builds pass. The installed example's actual exact and
+rounded certificates both pass Lean.
+
+The proof command passes both generation freshness checks, the kernel build and
+the compiled dependency audit of **855 Tess declarations**, allowing only
+`propext`, `Classical.choice`, `Quot.sound`. No incomplete proof or new axiom is
+accepted. The actual translated limb multiply-add has a symbolic MiniC proof;
+this does not refine the full C library. See [PROOF_MATRIX.md](docs/PROOF_MATRIX.md).
+
+## Gates and regression evidence
+
+- 15,625 declared small-grid orientation triples, 1,905 Python Fraction exact
+  arithmetic/binary64 cases and 11,293 independent incircle/orient3 cases.
+- Convex/concave/reversed/collinear/holed/warped fixtures, exact chart ties and
+  fallback tie order, overhang rejection, affine transformations, touching/
+  nested/outside holes and all shared-simplex pair cases.
+- Close disjoint sheets at 2^-1000 survive OBJ loading and assembled audit.
+  The tools use a bounded finite-only hosted numeric override; default repository
+  loader behavior is unchanged. Nonfinite and malformed tokens reject.
+- Reference crossing fixture with equal endpoint heights but maximum diagonal
+  crossing error 1/2: zero and 1/3 reject; 1/2 accepts in C and Lean.
+- Fixed/subdividable boundaries, tagged user constraints, crease and pin
+  preservation, thin channels, holes, small caps, infeasible and stagnant runs.
+- Seed/optimizer/input/certificate parser fuzz with fixed seeds, conservative
+  broadphase versus exact all-pairs checks, randomized edit sequences and
+  allocation-failure tests, including failure after an accepted edit and live
+  allocation-count teardown checks.
+- Certificate corruption/truncation/oversize/request mismatch, changing both
+  frozen/output diagonals, invalid UTF-8, constraint/stable-ID mutations, actual
+  OBJ byte/coordinate/face-map changes and coincident unused-vertex provenance
+  substitution reject. Negative record lengths reject; file reads are bounded.
+- Export fails explicitly when rational pins or rounded geometry cannot preserve
+  the contract; metric overflow reports resource failure without corrupting a
+  validated mesh. Invalid metric queries likewise preserve the result.
+
+The square returns 128 faces, CV 0, target-band fraction 1, angle p05 45°.
+The concave L returns 88 faces against target-count 128, CV 0.263523, target-band
+fraction 0.909091, angle p05 45°. Both satisfy the prescribed numeric gates.
+The fixed-feature interior fixture performs four centroid splits and reduces
+mean squared log area ratio by 76.9%, exceeding its 25% gate. Eight benchmark
+fixtures emit sixteen actual exact/rounded artifacts, all accepted by Lean.
+Constrained/warped failures to meet quality targets are recorded honestly in
+[benchmarks/README.md](benchmarks/README.md) and [results.json](benchmarks/results.json).
+
+The default 100-million-work-unit convex-ring sweep succeeds at 128 vertices
+(97,804,448 units) and reports resource exhaustion with no mesh at 160 and 192.
+Practical caps depend heavily on geometry and limb sizes; nominal vertex caps
+are not throughput promises. See [ALGORITHM.md](docs/ALGORITHM.md).
+
+## Reproduce
+
+```sh
+cmake -S lib/tess -B /tmp/tess-release -DCMAKE_BUILD_TYPE=Release \
+  -DTESS_BUILD_EXAMPLES=ON -DTESS_TEST_LEAN=ON
+cmake --build /tmp/tess-release -j4
+ctest --test-dir /tmp/tess-release --output-on-failure
+python3 formal/tools/check_tess_proofs.py
+python3 lib/tess/benchmarks/run.py --executable /tmp/tess-release/tess_benchmark \
+  --checker formal/.lake/build/bin/tesscheck --output /tmp/tess-results.json
+python3 lib/tess/benchmarks/resources.py \
+  --executable /tmp/tess-release/tess_resource_sweep --output /tmp/tess-resources.json
+```
+
+Build the pinned Lean checker first when using `TESS_TEST_LEAN`; its setup and
+trust boundary are in [CERTIFICATES.md](docs/CERTIFICATES.md). For a native-only
+build omit that option. Repeat with `-DCMAKE_C_COMPILER=clang`. For sanitizers:
+
+```sh
+cmake -S lib/tess -B /tmp/tess-san -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_C_FLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' \
+  -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+cmake --build /tmp/tess-san -j4
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  ctest --test-dir /tmp/tess-san --output-on-failure
+```
+
+LeakSanitizer cannot run under this environment's tracing/ptrace, so the local
+run disables that component. Live allocation counts are independently checked
+under injected failures. CI enables LeakSanitizer on an ordinary Ubuntu runner;
+remote CI execution is not claimed. The core and new tools compile with strict
+C11 and warnings as errors; reused legacy adapter sources retain their existing
+build warning policy.
+
+## Deliberate limitations
+
+- No whole-C machine verification, certified floating filters, general interior
+  constraint insertion, automatic features, arbitrary multichart surfaces,
+  physical-plane CDT or guaranteed shape/quality convergence.
+- Geometry-only OBJ output; exact shared-index coplanar merging, no welding.
+  Interpatch shared boundaries stay fixed. Native assembled-asset audit is
+  mandatory, but has no Lean refinement theorem.
+- C/Lean decoder caps differ; a valid large C artifact can exceed Lean budgets.
+  Numeric parsing, wire parsing, adapter associations, request custody, native
+  execution/compiler and runtime remain explicit trust boundaries.
+- Each file publication is atomic, but OBJ and sidecars are not a multi-file
+  filesystem transaction. A failed later rename can leave new sidecars without
+  replacing the primary OBJ; verification detects mismatched bundles.
+- CGAL comparisons were optional and not run: headers are unavailable. Research
+  primary sources and design implications are in [RESEARCH.md](docs/RESEARCH.md).
+
+
+## Pre-push fixes (2026-11-15)
+
+- The benchmark release gate now requires both exact and actual rounded
+  certificates for every fixture, and rejects failed binary64 export. Missing
+  files cannot silently skip Lean. Regression cases run with ordinary Python
+  and `python -O`, and confirm that a complete run invokes all sixteen checks.
+- The asset verifier preserves exit 3 from both Lean and the independent asset
+  auditor as a resource failure. Explicit dependency exit-1/exit-3 regressions
+  check rejection remains distinct from resource exhaustion.
+- The release is staged using the explicit `RELEASE_FILES.txt` manifest,
+  including inherited formal/C dependencies and excluding unrelated workspace
+  files. A clean staged-tree export builds successfully. The updated working
+  suite passes 23/23; the staged export is independently tested with the same
+  executable Lean checker. All sixteen actual benchmark artifacts pass the
+  corrected release gate. No geometry algorithm or proof claim changed.
+
+## Further formalization and validation (2026-11-15)
+
+- `Tess.C.magnitude_refines` now proves the actual translated `tess_mag`
+  returns the absolute magnitude of every int64 input, including INT64_MIN,
+  without UB and with the entire MiniC state unchanged. It reuses the existing
+  loader's signed-decoding lemma. No production C change was needed.
+- `Tess.C.limb_madd_digits` proves both low/high output limbs fit uint32 and
+  reconstruct the exact multiply-add result. The existing universal helper
+  refinement proof remains in place.
+- `Tess.onSegment_iff_rational` and `Tess.onSegment_iff_real` establish both
+  soundness and completeness of exact segment membership, including zero-length
+  segments and endpoints. Closed-intersection soundness remains a separate
+  result; intersection completeness is not newly claimed.
+- A direct oracle for the actual included arithmetic helper source checks
+  4,688 signed magnitudes and 10,657 multiply-add/output-digit cases. A separate
+  line-parameter Fraction oracle checks 7,615 C closed-segment contact cases,
+  including exhaustive 3x3-grid quadruples, degenerate edges, interval overlaps,
+  nearly touching endpoints and extreme dyadic exponents. Both seeds are fixed.
+- The complete generation/kernel/axiom audit passes for 878 Tess declarations,
+  allowing only the same three standard Lean axioms. The full GCC suite passes
+  25/25 (74.73 seconds); Clang passes 23/23 native tests (30.83 seconds).
+  Five selected new/existing oracle and gate tests pass under ASan/UBSan
+  (66.89 seconds), with local leak detection disabled for the previously
+  documented tracing limitation. A standalone source-copy build without the
+  repository OBJ adapter passes 20/20 tests (35.27 seconds).
+
+## Closed-intersection completeness and direct executable validation (2026-11-15)
+
+- `Tess.closedIntersection_iff_real` and `closedIntersection_iff_rational`
+  characterize true results by real and rational common segment points.
+  `closedIntersection_false_iff` proves false means real disjointness. The
+  completeness proof covers point segments, endpoints and collinear intervals
+  without general-position assumptions. Rational witness soundness is exposed
+  separately as `closedIntersection_rational`.
+- A bounded `tesspredicates` executable evaluates the actual Lean orientation,
+  corrected incircle, membership and intersection definitions. The C/Lean/
+  Fraction suite passes 16,036 shared exact-dyadic cases. Independent Python
+  constructions use homogeneous Gaussian determinants and line parameters.
+- The new fixture parser passes malformed, zero-denominator, UTF-8, NUL,
+  missing-field, usage, count/line/digit/byte-limit tests and 64 deterministic
+  mutations. Accepted mutations are checked against Fraction. Newline limits
+  are checked before splitting records. This validation protocol does not
+  replace certificates or claim a proved parser/compiler refinement.
+- A frozen extreme mixed-exponent incircle fixture returns the expected default
+  C resource status with no sign; Lean and Fraction agree on its exact result.
+  Error paths in the C test probe now release the mesh before returning, with
+  byte-accounting teardown checks. A native-only resource regression also runs
+  in the sanitizer CI job without requiring Lean.
+- Complete proof/generation/axiom audit passes: 905 Tess declarations, standard
+  allowlist only. GCC passes 27/27 tests (84.19 seconds), Clang 24/24 (30.81
+  seconds). A standalone source-copy build passes 21/21 (35.25 seconds).
+  The full 16,036-case direct workload, frozen C resource error and
+  parser campaigns also pass with the C executable under ASan/UBSan; local leak
+  detection remains disabled for the documented tracing limitation.
+- `TESS_TEST_LEAN` requires the two executable targets `tesscheck` and
+  `tesspredicates`; build commands and CI now build both. The OBJ/geometry core
+  and artifact-checker definitions are unchanged. See
+  [PREDICATE_VALIDATION.md](docs/PREDICATE_VALIDATION.md) for exact conventions,
+  protocol limits, trust boundary and reproduction commands.
+
+## Indexed segment-conflict semantics and shared-ID validation (2026-11-15)
+
+- The exact computational `segmentConflict` definition now lives in the light
+  `formal/Tess/SegmentConflict.lean` module so executable validation can call
+  the same code as the checker. `Check.lean` uses that module; the artifact
+  checker behavior is unchanged.
+- `formal/Tess/IndexedConflict.lean` proves that an indexed conflict is a real
+  closed geometric intersection and that ordinary closed intersection is
+  equivalent to indexed conflict for valid indices, nondegenerate projected
+  edges and disjoint edge endpoint-ID sets. Identical unordered indexed edges
+  are explicitly expected shared simplices. For edges sharing only `a=c`, the
+  result characterizes precisely the unexpected endpoint contacts, including
+  collinear overlap beyond the common indexed vertex; proper crossing is
+  impossible there. These are Lean executable-specification proofs, not a C
+  refinement.
+- `tesspredicates` and the C probe now support `indexedsegments`, with binary64
+  coordinates plus four vertex IDs for C and exact rationals plus IDs for Lean.
+  Non-1024 IDs are rejected, repeated IDs must carry equal coordinates, and the
+  Lean fixture rejects inconsistent shared-ID fixtures. The Python oracle models
+  exact IDs, line parameters and interval overlap.
+- The direct comparison now covers **19,982** C/Lean/Fraction cases: ordinary
+  disjoint-overlap checks, every shared endpoint position, identical and reversed
+  indexed edges, larger IDs, collinear/degenerate data and mixed dyadic exponents.
+  Accepted Lean parser mutations are still checked against Fraction and include
+  inconsistent repeated-ID fixtures.
+- The complete regeneration/kernel/axiom audit passes for **971** Tess declarations
+  with only `propext`, `Classical.choice` and `Quot.sound` allowed. GCC Release
+  passes 27/27 tests (84.95 seconds); Clang Release passes 27/27 tests (77.55
+  seconds). The full 19,982-case workload passes with the C probe under
+  ASan/UBSan, with local leak detection disabled for the documented tracing
+  limitation. The frozen resource-exhaustion fixture and parser campaign also pass.
+
+## Exact 3D orientation and plane-value bridge (2026-11-15)
+
+- `formal/Tess/Orient3.lean` defines the actual exact determinant in the same
+  row order as `tg_orient3` (`a-d`, `b-d`, `c-d`) without pulling in proof
+  dependencies. `Tess.Orient3Bridge` proves its cast to the real scalar triple
+  product, the zero/coplanarity equivalence (linear dependence, with no
+  noncollinearity hypothesis), and exact equality with the checker's
+  `planeValue` and plane-value coplanarity check.
+- `tesspredicates` now supports `orient3` as twelve 3D coordinates. C receives
+  four explicit vertices through the same `tg_orient3` row order; Lean calls the
+  exact executable determinant; Python uses an independent homogeneous Gaussian
+  determinant over exact Fractions.
+- The direct suite now includes 512 3D cases (128 low-coordinate grid, 256
+  bounded dyadic-exponent random and 128 axis-dominant extreme-exponent cases).
+  These are sign comparisons under C's default work budget, not a C resource or
+  allocator refinement. The proof claims remain statements about the executable
+  Lean specification, not the C implementation.
+- The regeneration/kernel/axiom audit passes for **971** declarations with the
+  same three-standard-axiom allowlist. GCC and Clang Release pass 27/27 tests
+  (84.95 and 77.55 seconds). The full **19,982-case** workload passes under
+  ASan/UBSan; local leak detection remains disabled for the documented tracing
+  limitation.
+
+
+## Exact strict 3D plane cuts (2026-11-15)
+
+- The exact computational `planeValue` determinant now lives in lightweight
+  `formal/Tess/Plane.lean`, shared by the checker and future executable probes.
+  `Check.lean` and the certificate artifact definitions are unchanged.
+- `formal/Tess/PlaneCutBridge.lean` proves affine interpolation of `planeValue`
+  and that the strict opposite-sign formula used by the 3D audit yields an exact
+  rational point on the segment, on the supporting plane, and coplanar with the
+  face vertices. Coplanar and endpoint-touching cases are intentionally not reclassified as strict cuts.
+- `formal/Tess/TriangleContainsBridge.lean` proves the no-mixed-sign 2D
+  containment test used by the auditor projection: for nonzero projected face
+  orientation it is the closed triangle in either orientation, with the correct
+  reversed edge order when the face is clockwise. This covers both face
+  orientations without a nondegeneracy-free claim. `Projection.containsProject`
+  instantiates that theorem for the auditor's own 3D projection axes and proves
+  the real closed-triangle characterization in both orientations.
+- These theorems connect the executable rational cut arithmetic to the 3D
+  orientation/coplanarity bridge. They do not prove the full C auditor, native
+  3D triangle containment or allocator/resource behavior.
+
+
+## Exact noncoplanar triangle audits (2026-11-15)
+
+- `formal/Tess/TriangleContact.lean` gives the exact noncoplanar 3D
+  triangle-contact predicate built from the proved plane-cut and projected
+  containment definitions. The first projection axis is selected explicitly and
+  degenerate faces are rejected. The function is not the indexed shared-simplex
+  path.
+- `tesspredicates` and the C probe now support `tricontact` with six 3D points.
+  C calls the native `tg_audit3` diagnostic checker and reports audit acceptance;
+  Lean evaluates the exact executable predicate; Python uses an exact mixed-plane
+  determinant and projected containment oracle. 64 nondegenerate noncoplanar
+  pairs cover disjoint and contacting cases.
+- These are bounded direct comparisons of exact executable paths, not a C
+  refinement theorem for `tg_audit3`, nor coplanar or shared-index validation.
