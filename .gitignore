@@ -1,0 +1,10 @@
+.git/
+.vs/
+out/
+build/
+x64/
+*/x64/
+*.vcxproj.*
+*.vcxproj
+*.slnx
+*.sln

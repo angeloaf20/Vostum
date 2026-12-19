@@ -1,0 +1,29 @@
+#pragma once
+
+#include <unordered_map>
+#include <memory>
+#include <vector>
+#include <queue>
+#include <typeindex>
+#include <functional>
+#include <stdexcept>
+
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <Windows.h>
+
+#include <d3d11_4.h>
+#include <dxgi1_6.h>
+#include <d3dcompiler.h>
+
+#include <DirectXMath.h>
+#include <DirectXColors.h>
+
+#include <wrl/client.h>
+
+using namespace Microsoft::WRL;
+
+#pragma comment(lib, "d3d11")
+#pragma comment(lib, "dxgi")
+#pragma comment(lib, "d3dcompiler")
