@@ -11,7 +11,7 @@ namespace ve {
 
 	private:
 		static LRESULT CALLBACK WndProcInit(HWND, UINT, WPARAM, LPARAM);
-		LRESULT CALLBACK WndProc();
+		LRESULT CALLBACK WndProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
 
 	private:
 		HWND m_hWnd;

@@ -37,7 +37,8 @@ namespace ve {
 
 		if (!m_hWnd)
 		{
-			throw new std::runtime_error(std::string("CreateWindowExW failed: {}", GetLastError()));
+			auto err = GetLastError();
+			throw new std::runtime_error(std::string("CreateWindowExW failed: {}", err));
 		}
 	}
 
@@ -45,7 +46,7 @@ namespace ve {
 	{
 		::DestroyWindow(m_hWnd);
 	}
-
+	
 	void Window::PollEvents()
 	{
 		MSG msg;
@@ -53,5 +54,15 @@ namespace ve {
 		{
 
 		}
+	}
+
+	LRESULT Window::WndProcInit(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		return LRESULT();
+	}
+
+	LRESULT Window::WndProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+	{
+		return LRESULT();
 	}
 }

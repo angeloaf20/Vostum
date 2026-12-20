@@ -2,7 +2,6 @@
 .vs/
 out/
 build/
+Debug/
 x64/
 */x64/
-*.vcxproj.*
-*.vcxproj
