@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="../../../../../../../../dev/C++/Vostum/Vostum/Vostum.vcxproj" Id="7c8cb31f-1845-4b60-a84f-f966cd15b835" />
+  <Project Path="Vostum/Vostum.vcxproj" Id="7c8cb31f-1845-4b60-a84f-f966cd15b835" />
 </Solution>

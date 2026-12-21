@@ -1,5 +1,40 @@
 #include "stdafx.h"
 #include "Window.h"
+#include "Game.h"
+#include "Input.h"
+#include "EventDispatcher.h"
+
+static ve::Key VirtualKeyToKey(const uint32_t vk)
+{
+	if (vk >= 'A' && vk <= 'Z') {
+		return static_cast<ve::Key>(
+			static_cast<uint32_t>(ve::Key::A) + (vk - 'A')
+			);
+	}
+
+	if (vk >= '0' && vk <= '9') {
+		return static_cast<ve::Key>(
+			static_cast<uint32_t>(ve::Key::NR0) + (vk - '0')
+			);
+	}
+
+	switch (vk) {
+	case VK_ESCAPE:
+		return ve::Key::Escape;
+
+	case VK_TAB:
+		return ve::Key::Tab;
+
+	case VK_RETURN:
+		return ve::Key::Enter;
+
+	case VK_SPACE:
+		return ve::Key::Space;
+
+	default:
+		return ve::Key::None;
+	}
+}
 
 namespace ve {
 	Window::Window(int width, int height) :
@@ -25,6 +60,8 @@ namespace ve {
 		{
 			throw new std::runtime_error(std::string("RegisterClassExW failed: {}", GetLastError()));
 		}
+
+		SetProcessDPIAware();
 
 		m_hWnd = CreateWindowExW(
 			0,
@@ -52,17 +89,54 @@ namespace ve {
 		MSG msg;
 		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
 		{
-
+			TranslateMessage(&msg);
+			DispatchMessageW(&msg);
 		}
 	}
 
 	LRESULT Window::WndProcInit(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
-		return LRESULT();
+		Window* pThis = nullptr;
+
+		if (uMsg == WM_NCCREATE)
+		{
+			CREATESTRUCTW* pCreate = reinterpret_cast<CREATESTRUCTW*>(lParam);
+			pThis = reinterpret_cast<Window*>(pCreate->lpCreateParams);
+			SetWindowLongPtrW(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pThis));
+			pThis->m_hWnd = hWnd;
+		}
+		else
+		{
+			pThis = reinterpret_cast<Window*>(GetWindowLongPtrW(hWnd, GWLP_USERDATA));
+		}
+
+		if (pThis)
+		{
+			return pThis->WndProc(uMsg, wParam, lParam);
+		}
+		else
+		{
+			return DefWindowProcW(hWnd, uMsg, wParam, lParam);
+		}
 	}
 
 	LRESULT Window::WndProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
-		return LRESULT();
+		switch (uMsg)
+		{
+			case WM_CLOSE:
+			{
+				Game::Get().Close();
+				PostQuitMessage(0);
+			} break;
+
+			case WM_KEYDOWN:
+			case WM_KEYUP:
+			{
+				EventDispatcher::PushEvent(std::make_shared<KeyEvent>(VirtualKeyToKey(wParam), uMsg == WM_KEYDOWN));
+			} break;
+		}
+
+		return DefWindowProcW(m_hWnd, uMsg, wParam, lParam);
 	}
 }

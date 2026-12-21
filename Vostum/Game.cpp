@@ -1,18 +1,13 @@
 #include "stdafx.h"
 #include "Game.h"
+#include "EventDispatcher.h"
+#include "Input.h"
 
 namespace ve {
 	Game::Game() :
-		m_window{ nullptr }
+		m_window{ nullptr },
+		m_renderer{ nullptr }
 	{
-		try
-		{
-			m_window = std::make_unique<Window>(1280, 720);
-		}
-		catch (const std::runtime_error& e)
-		{
-			MessageBoxA(nullptr, e.what(), "Error", MB_OK | MB_ICONERROR);
-		}
 	}
 
 	Game::~Game()
@@ -26,9 +21,19 @@ namespace ve {
 			return 1;
 		}
 
-		while (true)
+		while (m_running)
 		{
 			m_window->PollEvents();
+
+			EventDispatcher::Process();
+
+			auto& keyboard = Input::GetState<KeyboardState>();
+			if (keyboard.IsKeyPressed(ve::Key::Escape))
+			{
+				Close();
+			}
+
+			Sleep(16);
 		}
 
 		return 0;
@@ -36,6 +41,18 @@ namespace ve {
 
 	bool Game::Init()
 	{
+		m_window = std::make_unique<Window>(1280, 720);
+		if (!m_window)
+		{
+			return false;
+		}
+
+		m_renderer = std::make_unique<Renderer>();
+		if (!m_renderer)
+		{
+			return false;
+		}
+
 		return true;
 	}
 

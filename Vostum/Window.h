@@ -9,6 +9,10 @@ namespace ve {
 
 		void PollEvents();
 
+		int GetWidth() const { return m_width; }
+		int GetHeight() const { return m_height; }
+		HWND GetHWND() const { return m_hWnd; }
+
 	private:
 		static LRESULT CALLBACK WndProcInit(HWND, UINT, WPARAM, LPARAM);
 		LRESULT CALLBACK WndProc(UINT uMsg, WPARAM wParam, LPARAM lParam);

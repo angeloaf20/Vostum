@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Window.h"
+#include "Renderer.h"
 
 namespace ve {
 	class Game
@@ -19,11 +20,16 @@ namespace ve {
 
 		Window& GetWindow() const { return *m_window; }
 
+		void Close() { m_running = false; }
+
 	private:
 		bool InitSubsystems();
 		bool Init();
 
 	private:
 		std::unique_ptr<Window> m_window;
+		std::unique_ptr<Renderer> m_renderer;
+
+		bool m_running = true;
 	};
 }
