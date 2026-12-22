@@ -19,6 +19,7 @@ namespace ve {
 		int Run();
 
 		Window& GetWindow() const { return *m_window; }
+		Renderer& GetRenderer() const { return *m_renderer; }
 
 		void Close() { m_running = false; }
 

@@ -7,25 +7,30 @@
 
 static ve::Key VirtualKeyToKey(const uint32_t vk)
 {
-	if (vk >= 'A' && vk <= 'Z') {
+	if (vk >= VK_F1 && vk <= VK_F12)
+	{
+		return static_cast<ve::Key>(
+			static_cast<uint32_t>(ve::Key::F1) + (vk - VK_F1)
+			);
+	}
+
+	if (vk >= '0' && vk <= '9')
+	{
+		return static_cast<ve::Key>(
+			static_cast<uint32_t>(ve::Key::NR0) + (vk - '0')
+			);
+	}
+
+
+	if (vk >= 'A' && vk <= 'Z') 
+	{
 		return static_cast<ve::Key>(
 			static_cast<uint32_t>(ve::Key::A) + (vk - 'A')
 		);
 	}
 
-	if (vk >= '0' && vk <= '9') {
-		return static_cast<ve::Key>(
-			static_cast<uint32_t>(ve::Key::NR0) + (vk - '0')
-		);
-	}
-
-	if (vk >= VK_F1 && vk <= VK_F12) {
-		return static_cast<ve::Key>(
-			static_cast<uint32_t>(ve::Key::F1) + (vk - VK_F1)
-		);
-	}
-
-	switch (vk) {
+	switch (vk) 
+	{
 		case VK_ESCAPE:
 			return ve::Key::Escape;
 
@@ -39,8 +44,10 @@ static ve::Key VirtualKeyToKey(const uint32_t vk)
 			return ve::Key::Space;
 
 		default:
-			return ve::Key::None;
+			break;
 	}
+
+	return ve::Key::None;
 }
 
 namespace ve {

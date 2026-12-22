@@ -36,6 +36,23 @@ namespace ve {
         m_dxgiSwapChain->Present(1, 0);
     }
 
+    ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint16_t>& indices)
+    {
+        ComPtr<ID3D11Buffer> result;
+
+        D3D11_BUFFER_DESC desc{};
+        desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_VERTEX_BUFFER;
+        desc.ByteWidth = static_cast<UINT>(sizeof(uint16_t));
+        desc.Usage = D3D11_USAGE_DEFAULT;
+
+        D3D11_SUBRESOURCE_DATA data{};
+        data.pSysMem = indices.data();
+
+        m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
+
+        return result;
+    }
+
     void Renderer::InitDevice()
     {
         HRESULT hr;
@@ -179,6 +196,8 @@ namespace ve {
         {
             throw new std::runtime_error(std::string("ID3D11Device::CreateDepthStencilView failed: {}", hr));
         }
+
+        m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
     }
 
     void Renderer::Resize(int width, int height)
@@ -211,8 +230,8 @@ namespace ve {
             vp.MaxDepth = 1.0f;
             vp.TopLeftX = 0;
             vp.TopLeftY = 0;
-            m_d3dDeviceContext->RSSetViewports(1, &vp);
 
+            m_d3dDeviceContext->RSSetViewports(1, &vp);
         }
     }
 }

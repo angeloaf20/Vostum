@@ -145,9 +145,12 @@
     <ClCompile Include="EventDispatcher.cpp" />
     <ClCompile Include="EventListener.cpp" />
     <ClCompile Include="Game.cpp" />
+    <ClCompile Include="Gamemath.cpp" />
     <ClCompile Include="Input.cpp" />
+    <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="stdafx.cpp" />
+    <ClCompile Include="Vertex.cpp" />
     <ClCompile Include="Window.cpp" />
     <ClCompile Include="WinMain.cpp" />
   </ItemGroup>
@@ -156,9 +159,12 @@
     <ClInclude Include="EventDispatcher.h" />
     <ClInclude Include="EventListener.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="Gamemath.h" />
     <ClInclude Include="Input.h" />
+    <ClInclude Include="Mesh.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="stdafx.h" />
+    <ClInclude Include="Vertex.h" />
     <ClInclude Include="Window.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
