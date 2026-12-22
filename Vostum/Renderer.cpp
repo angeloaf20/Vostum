@@ -1,13 +1,23 @@
 #include "stdafx.h"
 #include "Renderer.h"
 #include "Game.h"
+#include "EventDispatcher.h"
 
 namespace ve {
 	Renderer::Renderer() :
-        m_width{ Game::Get().GetWindow().GetHeight() },
+        m_width{ Game::Get().GetWindow().GetWidth() },
         m_height{ Game::Get().GetWindow().GetHeight() }
 	{
+        InitDevice();
 
+        auto callback = [this](const WindowResizeEvent& event)
+        {
+            Resize(event.width, event.height);
+        };
+        m_eventListener = std::make_shared<EventListener<WindowResizeEvent>>(callback);
+        EventDispatcher::RegisterListener(m_eventListener);
+
+        CreateSwapChainResources();
 	}
 
 	Renderer::~Renderer()
@@ -16,8 +26,15 @@ namespace ve {
 
 	void Renderer::Clear(DirectX::XMVECTOR color)
 	{
-
+        DirectX::XMFLOAT4 col;
+        DirectX::XMStoreFloat4(&col, color);
+        m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), &col.x);
 	}
+
+    void Renderer::Present()
+    {
+        m_dxgiSwapChain->Present(1, 0);
+    }
 
     void Renderer::InitDevice()
     {
@@ -107,10 +124,95 @@ namespace ve {
             {
                 throw new std::runtime_error(std::string("IDXGISwapChain1::As failed: {}", hr));
             }
+
+            m_dxgiSwapChain->GetParent(IID_PPV_ARGS(m_dxgiFactory.GetAddressOf()));
+            m_dxgiFactory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
         }
     }
 
-    void Renderer::CreateSwapChainResources(int width, int height)
+    void Renderer::CreateSwapChainResources()
     {
+        ComPtr<ID3D11Texture2D> framebuffer;
+        HRESULT hr = m_dxgiSwapChain->GetBuffer(0, IID_PPV_ARGS(framebuffer.GetAddressOf()));
+        if (FAILED(hr)) 
+        {
+            throw new std::runtime_error(std::string("IDXGISwapChain::GetBuffer failed: {}", hr));
+        }
+
+        D3D11_TEXTURE2D_DESC texdesc{};
+        framebuffer->GetDesc(&texdesc);
+        std::string msg = std::format("{}, {}\n", texdesc.Width, texdesc.Height);
+        OutputDebugStringA(msg.c_str());
+
+        D3D11_RENDER_TARGET_VIEW_DESC renderTargetViewDesc{};
+        renderTargetViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+        renderTargetViewDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+
+        hr = m_d3dDevice->CreateRenderTargetView(framebuffer.Get(), &renderTargetViewDesc, m_d3dRenderTargetView.GetAddressOf());
+        if (FAILED(hr)) 
+        {
+            throw new std::runtime_error(std::string("IDXGISwapChain::GetBuffer failed: {}", hr));
+        }
+
+        ComPtr<ID3D11Texture2D> depthStencilBuffer;
+        D3D11_TEXTURE2D_DESC depthStencilBufferDesc{};
+        depthStencilBufferDesc.Width = m_width;
+        depthStencilBufferDesc.Height = m_height;
+        depthStencilBufferDesc.ArraySize = 1;
+        depthStencilBufferDesc.SampleDesc.Count = 1;
+        depthStencilBufferDesc.MipLevels = 1;
+        depthStencilBufferDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+        depthStencilBufferDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+        depthStencilBufferDesc.CPUAccessFlags = 0;
+        depthStencilBufferDesc.Usage = D3D11_USAGE_DEFAULT;
+        hr = m_d3dDevice->CreateTexture2D(&depthStencilBufferDesc, nullptr, depthStencilBuffer.GetAddressOf());
+        if (FAILED(hr)) 
+        {
+            throw new std::runtime_error(std::string("ID3D11Device::CreateTexture2D failed: {}", hr));
+        }
+
+        D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+        dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+        dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+        hr = m_d3dDevice->CreateDepthStencilView(depthStencilBuffer.Get(), &dsvDesc, m_d3dDepthStencilView.GetAddressOf());
+        if (FAILED(hr))
+        {
+            throw new std::runtime_error(std::string("ID3D11Device::CreateDepthStencilView failed: {}", hr));
+        }
+    }
+
+    void Renderer::Resize(int width, int height)
+    {
+        if (m_dxgiSwapChain && m_d3dDeviceContext)
+        {
+            HRESULT hr;
+
+            m_d3dDeviceContext->OMSetRenderTargets(0, nullptr, nullptr);
+            m_d3dRenderTargetView.Reset();
+            m_d3dDepthStencilView.Reset();
+
+            hr = m_dxgiSwapChain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0);
+            if (FAILED(hr))
+            {
+                throw new std::runtime_error(std::string("IDXGISwapChain::ResizeBuffers failed: {}", hr));
+            }
+
+            m_width = width;
+            m_height = height;
+
+            CreateSwapChainResources();
+
+            m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
+
+            D3D11_VIEWPORT vp;
+            vp.Width = static_cast<float>(width);
+            vp.Height = static_cast<float>(height);
+            vp.MinDepth = 0.0f;
+            vp.MaxDepth = 1.0f;
+            vp.TopLeftX = 0;
+            vp.TopLeftY = 0;
+            m_d3dDeviceContext->RSSetViewports(1, &vp);
+
+        }
     }
 }

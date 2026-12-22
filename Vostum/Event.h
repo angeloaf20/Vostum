@@ -1,6 +1,8 @@
 #pragma once
 
 namespace ve {
+	enum class Key;
+
 	struct IEvent
 	{
 		virtual ~IEvent() = default;
@@ -24,15 +26,28 @@ namespace ve {
 		DEFINE_EVENT_TYPE(WindowMinimizeEvent)
 	};
 
+	struct WindowResizeEvent : public IEvent
+	{
+		WindowResizeEvent(int width, int height) :
+			width{ width },
+			height{ height }
+		{
+		}
+
+		int width, height;
+
+		DEFINE_EVENT_TYPE(WindowResizeEvent)
+	};
+
 	struct KeyEvent : public IEvent
 	{
-		KeyEvent(unsigned char key, bool down) :
+		KeyEvent(Key key, bool down) :
 			key{ key },
 			down{ down }
 		{
 		}
 
-		unsigned char key;
+		Key key;
 		bool down;
 
 		DEFINE_EVENT_TYPE(KeyEvent)

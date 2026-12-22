@@ -25,6 +25,8 @@ namespace ve {
 	private:
 		bool InitSubsystems();
 		bool Init();
+		void DoFrame();
+		void DoRender();
 
 	private:
 		std::unique_ptr<Window> m_window;

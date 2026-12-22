@@ -13,6 +13,10 @@ namespace ve {
 		int GetHeight() const { return m_height; }
 		HWND GetHWND() const { return m_hWnd; }
 
+		void DisableCursor();
+		void EnableCursor();
+		bool IsCursorEnabled() const { return m_cursorEnabled; }
+
 	private:
 		static LRESULT CALLBACK WndProcInit(HWND, UINT, WPARAM, LPARAM);
 		LRESULT CALLBACK WndProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -21,6 +25,7 @@ namespace ve {
 		HWND m_hWnd;
 		HINSTANCE m_hInstance;
 		int m_width, m_height;
+		bool m_cursorEnabled = true;
 	};
 }
 

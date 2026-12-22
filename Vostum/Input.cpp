@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Input.h"
 #include "EventDispatcher.h"
+#include "Game.h"
 
 namespace ve {
 	std::unordered_map<std::string, int> Input::s_bindings = {};
@@ -11,7 +12,7 @@ namespace ve {
 		m_currentKeys{},
 		m_previousKeys{},
 		m_keyListener{ [this](const KeyEvent& event) {
-			m_currentKeys.set(event.key, event.down);
+			m_currentKeys.set(static_cast<size_t>(event.key), event.down);
 		} }
 	{
 		EventDispatcher::RegisterListener(std::make_shared<EventListener<KeyEvent>>(m_keyListener));
@@ -51,7 +52,8 @@ namespace ve {
 			m_deltaPosition = { event.relX, event.relY };
 		} },
 		m_position{},
-		m_deltaPosition{}
+		m_deltaPosition{},
+		m_isEnabled{ true }
 	{
 		EventDispatcher::RegisterListener(std::make_shared<EventListener<MouseButtonEvent>>(m_mouseButtonListener));
 		EventDispatcher::RegisterListener(std::make_shared<EventListener<MouseMoveEvent>>(m_mouseMoveListener));
@@ -106,6 +108,21 @@ namespace ve {
 	{
 		s_keyboardState.Update();
 		s_mouseState.Update();
+	}
+
+	void Input::SetKey(Key key, bool value)
+	{
+		s_keyboardState.m_currentKeys.set(static_cast<size_t>(key), value);
+	}
+
+	void Input::SetMouseButton(MouseButton button, bool value)
+	{
+		s_mouseState.m_currentButtons.set(static_cast<size_t>(button), value);
+	}
+
+	void Input::SetMousePosition(const std::pair<float, float>& position)
+	{
+		s_mouseState.m_position = position;
 	}
 
 }

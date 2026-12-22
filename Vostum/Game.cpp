@@ -23,17 +23,32 @@ namespace ve {
 
 		while (m_running)
 		{
+			Input::Update();
+
 			m_window->PollEvents();
 
 			EventDispatcher::Process();
 
+			// cleaner to move this somewhere else
+			//	|
+			//	v
 			auto& keyboard = Input::GetState<KeyboardState>();
 			if (keyboard.IsKeyPressed(ve::Key::Escape))
 			{
 				Close();
 			}
 
+			if (keyboard.IsKeyPressed(ve::Key::F11))
+			{
+				OutputDebugStringA("F11 pressed\n");
+			}
+			//	^
+			//	|
+
+			DoFrame();
+
 			Sleep(16);
+			
 		}
 
 		return 0;
@@ -53,7 +68,20 @@ namespace ve {
 			return false;
 		}
 
+		//m_window->DisableCursor();
+
 		return true;
+	}
+
+	void Game::DoFrame()
+	{
+		DoRender();
+	}
+
+	void Game::DoRender()
+	{
+		m_renderer->Clear(DirectX::Colors::CornflowerBlue);
+		m_renderer->Present();
 	}
 
 }
