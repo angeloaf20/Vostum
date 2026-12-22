@@ -13,6 +13,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <Windows.h>
+#include <windowsx.h>
 
 #include <d3d11_4.h>
 #include <dxgi1_6.h>

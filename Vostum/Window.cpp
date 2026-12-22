@@ -4,6 +4,7 @@
 #include "Input.h"
 #include "EventDispatcher.h"
 
+
 static ve::Key VirtualKeyToKey(const uint32_t vk)
 {
 	if (vk >= 'A' && vk <= 'Z') {
@@ -134,6 +135,29 @@ namespace ve {
 			case WM_KEYUP:
 			{
 				EventDispatcher::PushEvent(std::make_shared<KeyEvent>(VirtualKeyToKey(wParam), uMsg == WM_KEYDOWN));
+			} break;
+
+			case WM_INPUT:
+			case WM_MOUSEMOVE:
+			{
+				auto x = GET_X_LPARAM(lParam);
+				auto y = GET_Y_LPARAM(lParam);
+
+				UINT dwSize = sizeof(RAWINPUT);
+				static BYTE lpb[sizeof(RAWINPUT)];
+
+				GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER));
+
+				RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(lpb);
+
+				auto dx = 0, dy = 0;
+				if (raw->header.dwType == RIM_TYPEMOUSE)
+				{
+					dx = raw->data.mouse.lLastX;
+					dy = raw->data.mouse.lLastY;
+				}
+
+				EventDispatcher::PushEvent(std::make_shared<MouseMoveEvent>(static_cast<float>(x), static_cast<float>(y), static_cast<float>(dx), static_cast<float>(dy)));
 			} break;
 		}
 
