@@ -10,6 +10,8 @@
 #include <bitset>
 #include <format>
 #include <numbers>
+#include <cstdio>
+#include <array>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

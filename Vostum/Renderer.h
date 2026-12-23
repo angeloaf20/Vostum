@@ -2,6 +2,9 @@
 
 #include "EventListener.h"
 
+using VertexBuffer = ComPtr<ID3D11Buffer>;
+using IndexBuffer = ComPtr<ID3D11Buffer>;
+
 namespace ve {
 	class Renderer
 	{
@@ -17,8 +20,14 @@ namespace ve {
 		ComPtr<IDXGISwapChain4>			GetSwapChain() const { return m_dxgiSwapChain; }
 
 		template<typename VertexType>
-		ComPtr<ID3D11Buffer>			CreateVertexBuffer(std::vector<VertexType>& vertices);
-		ComPtr<ID3D11Buffer>			CreateIndexBuffer(std::vector<uint16_t>& indices);
+		VertexBuffer					CreateVertexBuffer(std::vector<VertexType>& vertices);
+		IndexBuffer						CreateIndexBuffer(std::vector<uint16_t>& indices);
+		bool							CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
+		ComPtr<ID3D11VertexShader>		CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
+		ComPtr<ID3D11PixelShader>		CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
+
+		template<size_t InputElementCount>
+		ComPtr<ID3D11InputLayout>		CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements);
 
 	private:
 		void InitDevice();
@@ -40,9 +49,9 @@ namespace ve {
 	};
 
 	template<typename VertexType>
-	inline ComPtr<ID3D11Buffer> Renderer::CreateVertexBuffer(std::vector<VertexType>& vertices)
+	inline VertexBuffer Renderer::CreateVertexBuffer(std::vector<VertexType>& vertices)
 	{
-		ComPtr<ID3D11Buffer> result;
+		VertexBuffer result;
 
 		D3D11_BUFFER_DESC desc{};
 		desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_VERTEX_BUFFER;
@@ -53,6 +62,24 @@ namespace ve {
 		data.pSysMem = vertices.data();
 
 		m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
+
+		return result;
+	}
+
+	template<size_t InputElementCount>
+	inline ComPtr<ID3D11InputLayout> Renderer::CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements)
+	{
+		ComPtr<ID3D11InputLayout> result;
+
+		if (FAILED(m_d3dDevice->CreateInputLayout(
+			inputElements.data(),
+			InputElementCount,
+			shaderBlob->GetBufferPointer(),
+			shaderBlob->GetBufferSize(),
+			result.ReleaseAndGetAddressOf())))
+		{
+			return nullptr;
+		}
 
 		return result;
 	}

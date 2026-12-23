@@ -36,9 +36,9 @@ namespace ve {
         m_dxgiSwapChain->Present(1, 0);
     }
 
-    ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint16_t>& indices)
+    IndexBuffer Renderer::CreateIndexBuffer(std::vector<uint16_t>& indices)
     {
-        ComPtr<ID3D11Buffer> result;
+        IndexBuffer result;
 
         D3D11_BUFFER_DESC desc{};
         desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_VERTEX_BUFFER;
@@ -51,6 +51,75 @@ namespace ve {
         m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
 
         return result;
+    }
+
+    bool Renderer::CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const
+    {
+        constexpr UINT compileFlags = D3DCOMPILE_ENABLE_STRICTNESS;
+
+        ComPtr<ID3DBlob> tempShaderBlob = nullptr;
+        ComPtr<ID3DBlob> errorBlob = nullptr;
+        if (FAILED(D3DCompileFromFile(
+            fileName.data(),
+            nullptr,
+            D3D_COMPILE_STANDARD_FILE_INCLUDE,
+            entryPoint.data(),
+            profile.data(),
+            compileFlags,
+            0,
+            &tempShaderBlob,
+            &errorBlob)))
+        {
+            if (errorBlob != nullptr)
+            {
+                std::printf("Error\n");
+            }
+
+            return false;
+        }
+
+        shaderBlob = std::move(tempShaderBlob);
+        return true;
+    }
+
+    ComPtr<ID3D11VertexShader> Renderer::CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const
+    {
+        if (!CompileShader(fileName, "Main", "vs_5_0", vertexShaderBlob))
+        {
+            return nullptr;
+        }
+
+        ComPtr<ID3D11VertexShader> vertexShader;
+        if (FAILED(m_d3dDevice->CreateVertexShader(
+            vertexShaderBlob->GetBufferPointer(),
+            vertexShaderBlob->GetBufferSize(),
+            nullptr,
+            vertexShader.ReleaseAndGetAddressOf())))
+        {  
+            return nullptr;
+        }
+
+        return vertexShader;
+    }
+
+    ComPtr<ID3D11PixelShader> Renderer::CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const
+    {
+        if (!CompileShader(fileName, "Main", "ps_5_0", pixelShaderBlob))
+        {
+            return nullptr;
+        }
+
+        ComPtr<ID3D11PixelShader> pixelShader;
+        if (FAILED(m_d3dDevice->CreatePixelShader(
+            pixelShaderBlob->GetBufferPointer(),
+            pixelShaderBlob->GetBufferSize(),
+            nullptr,
+            pixelShader.ReleaseAndGetAddressOf())))
+        {
+            return nullptr;
+        }
+
+        return pixelShader;
     }
 
     void Renderer::InitDevice()
