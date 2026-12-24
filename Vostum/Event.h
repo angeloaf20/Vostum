@@ -28,13 +28,15 @@ namespace ve {
 
 	struct WindowResizeEvent : public IEvent
 	{
-		WindowResizeEvent(int width, int height) :
+		WindowResizeEvent(int width, int height, bool fullscreen) :
 			width{ width },
-			height{ height }
+			height{ height },
+			fullscreen{ fullscreen }
 		{
 		}
 
 		int width, height;
+		bool fullscreen;
 
 		DEFINE_EVENT_TYPE(WindowResizeEvent)
 	};

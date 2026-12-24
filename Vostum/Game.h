@@ -22,17 +22,17 @@ namespace ve {
 		Renderer& GetRenderer() const { return *m_renderer; }
 
 		void Close() { m_running = false; }
+		void SetCanRender(bool value) { m_canRender = value; }
 
 	private:
-		bool InitSubsystems();
 		bool Init();
 		void DoFrame();
-		void DoRender();
 
 	private:
 		std::unique_ptr<Window> m_window;
 		std::unique_ptr<Renderer> m_renderer;
 
 		bool m_running = true;
+		bool m_canRender = true;
 	};
 }

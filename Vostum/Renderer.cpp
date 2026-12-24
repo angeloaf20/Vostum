@@ -21,18 +21,20 @@ namespace ve {
 	}
 
 	Renderer::~Renderer()
-	{
-	}
-
-	void Renderer::Clear(DirectX::XMVECTOR color)
-	{
-        DirectX::XMFLOAT4 col;
-        DirectX::XMStoreFloat4(&col, color);
-        m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), &col.x);
-	}
-
-    void Renderer::Present()
     {
+	}
+
+    void Renderer::Render()
+    {
+        // Frustum culling
+        // Occlusion culling
+        // Geometry Buffer pass
+        // 
+
+        const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED/255.0f, 1.0f };
+        m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), colors);
+
+
         m_dxgiSwapChain->Present(1, 0);
     }
 
@@ -122,6 +124,23 @@ namespace ve {
         return pixelShader;
     }
 
+    ComPtr<ID3D11Texture2D> Renderer::CreateTexture2D(const std::string &fileName)
+    {
+        int width, height, nrComponents;
+        uint8_t* bytes = stbi_load(fileName.c_str(), &width, &height, &nrComponents, 0);
+        if (!bytes)
+        {
+            return nullptr;
+        }
+
+        ComPtr<ID3D11Texture2D> result;
+
+        D3D11_TEXTURE2D_DESC desc{};
+        
+
+        return result;
+    }
+
     void Renderer::InitDevice()
     {
         HRESULT hr;
@@ -130,7 +149,7 @@ namespace ve {
             hr = CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(factory.ReleaseAndGetAddressOf()));
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("CreateDXGIFactory2 failed: {}", hr));
+                throw new std::runtime_error(std::format("CreateDXGIFactory2 failed: {}", hr));
             }
 
             factory.As(&m_dxgiFactory);
@@ -162,19 +181,19 @@ namespace ve {
 
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("D3D11CreateDevice failed: {}", hr));
+                throw new std::runtime_error(std::format("D3D11CreateDevice failed: {}", hr));
             }
 
             hr = tempDevice.As(&m_d3dDevice);
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("ID3D11Device::As failed: {}", hr));
+                throw new std::runtime_error(std::format("ID3D11Device::As failed: {}", hr));
             }
 
             hr = tempDeviceContext.As(&m_d3dDeviceContext);
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("ID3D11DeviceContext::As failed: {}", hr));
+                throw new std::runtime_error(std::format("ID3D11DeviceContext::As failed: {}", hr));
             }
         }
 
@@ -202,13 +221,13 @@ namespace ve {
                 tempSwapChain.GetAddressOf());
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("IDXGIFactory7::CreateSwapChainForHwnd failed: {}", hr));
+                throw new std::runtime_error(std::format("IDXGIFactory7::CreateSwapChainForHwnd failed: {}", hr));
             }
 
             hr = tempSwapChain.As(&m_dxgiSwapChain);
             if (FAILED(hr))
             {
-                throw new std::runtime_error(std::string("IDXGISwapChain1::As failed: {}", hr));
+                throw new std::runtime_error(std::format("IDXGISwapChain1::As failed: {}", hr));
             }
 
             m_dxgiSwapChain->GetParent(IID_PPV_ARGS(m_dxgiFactory.GetAddressOf()));
@@ -227,8 +246,6 @@ namespace ve {
 
         D3D11_TEXTURE2D_DESC texdesc{};
         framebuffer->GetDesc(&texdesc);
-        std::string msg = std::format("{}, {}\n", texdesc.Width, texdesc.Height);
-        OutputDebugStringA(msg.c_str());
 
         D3D11_RENDER_TARGET_VIEW_DESC renderTargetViewDesc{};
         renderTargetViewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
@@ -249,12 +266,10 @@ namespace ve {
         depthStencilBufferDesc.MipLevels = 1;
         depthStencilBufferDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
         depthStencilBufferDesc.Format = DXGI_FORMAT_R32_TYPELESS;
-        depthStencilBufferDesc.CPUAccessFlags = 0;
-        depthStencilBufferDesc.Usage = D3D11_USAGE_DEFAULT;
         hr = m_d3dDevice->CreateTexture2D(&depthStencilBufferDesc, nullptr, depthStencilBuffer.GetAddressOf());
         if (FAILED(hr)) 
         {
-            throw new std::runtime_error(std::string("ID3D11Device::CreateTexture2D failed: {}", hr));
+            throw new std::runtime_error(std::format("ID3D11Device::CreateTexture2D failed: {}", hr));
         }
 
         D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
@@ -263,7 +278,7 @@ namespace ve {
         hr = m_d3dDevice->CreateDepthStencilView(depthStencilBuffer.Get(), &dsvDesc, m_d3dDepthStencilView.GetAddressOf());
         if (FAILED(hr))
         {
-            throw new std::runtime_error(std::string("ID3D11Device::CreateDepthStencilView failed: {}", hr));
+            throw new std::runtime_error(std::format("ID3D11Device::CreateDepthStencilView failed: {}", hr));
         }
 
         m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
@@ -279,14 +294,14 @@ namespace ve {
             m_d3dRenderTargetView.Reset();
             m_d3dDepthStencilView.Reset();
 
-            hr = m_dxgiSwapChain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0);
-            if (FAILED(hr))
-            {
-                throw new std::runtime_error(std::string("IDXGISwapChain::ResizeBuffers failed: {}", hr));
-            }
-
             m_width = width;
             m_height = height;
+
+            hr = m_dxgiSwapChain->ResizeBuffers(0, m_width, m_height, DXGI_FORMAT_UNKNOWN, 0);
+            if (FAILED(hr))
+            {
+                throw new std::runtime_error(std::format("IDXGISwapChain::ResizeBuffers failed: {}", hr));
+            }
 
             CreateSwapChainResources();
 
@@ -301,6 +316,13 @@ namespace ve {
             vp.TopLeftY = 0;
 
             m_d3dDeviceContext->RSSetViewports(1, &vp);
+
+            {
+                char msg[64];
+                msg[63] = 0;
+                snprintf(msg, 63, "Resized: %d, %d\n", m_width, m_height);
+                OutputDebugStringA(msg);
+            }
         }
     }
 }

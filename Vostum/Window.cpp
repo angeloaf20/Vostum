@@ -4,7 +4,6 @@
 #include "Input.h"
 #include "EventDispatcher.h"
 
-
 static ve::Key VirtualKeyToKey(const uint32_t vk)
 {
 	if (vk >= VK_F1 && vk <= VK_F12)
@@ -51,44 +50,46 @@ static ve::Key VirtualKeyToKey(const uint32_t vk)
 }
 
 namespace ve {
-	Window::Window(int width, int height) :
+	Window::Window(int width, int height, bool fullscreen) :
 		m_width{ width },
 		m_height{ height },
-		m_hInstance{ GetModuleHandleW(nullptr) },
+		m_fullscreen{ fullscreen },
+		m_hInstance{ ::GetModuleHandleW(nullptr) },
 		m_hWnd{ nullptr }
 	{
 		const WNDCLASSEXW wc{
 			.cbSize = sizeof(WNDCLASSEXW),
-			.style = CS_VREDRAW | CS_HREDRAW,
+			.style = CS_VREDRAW | CS_HREDRAW | CS_OWNDC,
 			.lpfnWndProc = Window::WndProcInit,
 			.cbClsExtra = 0,
 			.cbWndExtra = 0,
 			.hInstance = m_hInstance,
-			.hIcon = LoadIconW(nullptr, IDI_APPLICATION),
-			.hCursor = LoadCursorW(nullptr, IDC_ARROW),
+			.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION),
+			.hCursor = ::LoadCursorW(nullptr, IDC_ARROW),
 			.lpszMenuName = nullptr,
 			.lpszClassName = L"GameWC"
 		};
 
 		if (!::RegisterClassExW(&wc))
 		{
-			throw new std::runtime_error(std::string("RegisterClassExW failed: {}", GetLastError()));
+			throw new std::runtime_error(std::format("RegisterClassExW failed: {}", ::GetLastError()));
 		}
 
-		SetProcessDPIAware();
+		::SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+		::SetProcessDPIAware();
 
-		m_hWnd = CreateWindowExW(
+		m_hWnd = ::CreateWindowExW(
 			0,
 			wc.lpszClassName,
 			L"Vostum",
-			WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+			WS_OVERLAPPED | WS_MINIMIZEBOX | WS_SYSMENU | WS_VISIBLE,
 			100, 100, m_width, m_height,
 			nullptr, nullptr, m_hInstance, this
 		);
 
 		if (!m_hWnd)
 		{
-			auto err = GetLastError();
+			auto err = ::GetLastError();
 			throw new std::runtime_error(std::format("CreateWindowExW failed: {}", err));
 		}
 
@@ -102,10 +103,10 @@ namespace ve {
 	void Window::PollEvents()
 	{
 		MSG msg;
-		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
+		while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
 		{
-			TranslateMessage(&msg);
-			DispatchMessageW(&msg);
+			::TranslateMessage(&msg);
+			::DispatchMessageW(&msg);
 		}
 	}
 
@@ -120,17 +121,17 @@ namespace ve {
 				.hwndTarget = m_hWnd
 			};
 
-			if (!RegisterRawInputDevices(&rid, 1, sizeof(rid)))
+			if (!::RegisterRawInputDevices(&rid, 1, sizeof(rid)))
 			{
-				std::string msg = std::format("RegisterRawInputDevices failed: {}", GetLastError());
-				MessageBoxA(nullptr, msg.c_str(), "", MB_OK | MB_ICONWARNING);
+				std::string msg = std::format("RegisterRawInputDevices failed: {}", ::GetLastError());
+				::MessageBoxA(nullptr, msg.c_str(), "", MB_OK | MB_ICONWARNING);
 			}
 
 			RECT clientRect{};
-			GetClientRect(m_hWnd, &clientRect);
+			::GetClientRect(m_hWnd, &clientRect);
 
 			POINT topLeft = { clientRect.left, clientRect.top };
-			ClientToScreen(m_hWnd, &topLeft);
+			::ClientToScreen(m_hWnd, &topLeft);
 
 			LONG width = clientRect.right - clientRect.left;
 			LONG height = clientRect.bottom - clientRect.top;
@@ -138,9 +139,9 @@ namespace ve {
 			LONG centerX = topLeft.x + width / 2;
 			LONG centerY = topLeft.y + height / 2;
 			RECT clipRect = { centerX, centerY, centerX + 1, centerY + 1 };
-			ClipCursor(&clipRect);
+			::ClipCursor(&clipRect);
 
-			SetCursor(nullptr);
+			::SetCursor(nullptr);
 			m_cursorEnabled = false;
 		}
 	}
@@ -149,8 +150,6 @@ namespace ve {
 	{
 		if (!m_cursorEnabled)
 		{
-			HWND hwnd = Game::Get().GetWindow().GetHWND();
-
 			RAWINPUTDEVICE rid{
 				.usUsagePage = 0x01,
 				.usUsage = 0x02,
@@ -167,6 +166,15 @@ namespace ve {
 			::SetCursor(LoadCursorW(nullptr, IDC_ARROW));
 			m_cursorEnabled = true;
 		}
+	}
+
+	void Window::ResizeWindow(int width, int height, bool fullscreen)
+	{
+		m_width = width; m_height = height;
+
+		::SetWindowPos(m_hWnd, nullptr, 100, 100, width, height, 0);
+
+		EventDispatcher::PushEvent(std::make_shared<WindowResizeEvent>(width, height));
 	}
 
 	LRESULT Window::WndProcInit(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -205,14 +213,6 @@ namespace ve {
 				PostQuitMessage(0);
 			} break;
 
-			case WM_SIZE:
-			{
-				int width = LOWORD(lParam);
-				int height = HIWORD(lParam);
-
-				EventDispatcher::PushEvent(std::make_shared<WindowResizeEvent>(width, height));
-			} break;
-
 			case WM_KEYDOWN:
 			case WM_KEYUP:
 			{
@@ -226,7 +226,7 @@ namespace ve {
 				UINT dwSize = sizeof(RAWINPUT);
 				static BYTE lpb[sizeof(RAWINPUT)];
 
-				GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER));
+				::GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER));
 
 				RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(lpb);
 
@@ -266,7 +266,7 @@ namespace ve {
 				UINT dwSize = sizeof(RAWINPUT);
 				static BYTE lpb[sizeof(RAWINPUT)];
 
-				GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER));
+				::GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, lpb, &dwSize, sizeof(RAWINPUTHEADER));
 
 				RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(lpb);
 
@@ -318,6 +318,6 @@ namespace ve {
 			} break;
 		}
 
-		return DefWindowProcW(m_hWnd, uMsg, wParam, lParam);
+		return ::DefWindowProcW(m_hWnd, uMsg, wParam, lParam);
 	}
 }

@@ -3,8 +3,7 @@
 #include "Vertex.h"
 
 namespace ve {
-	Model::Model(const std::filesystem::path& path) : 
-		m_meshes{}
+	Model::Model(const std::filesystem::path& path)
 	{
 		Assimp::Importer importer;
 		

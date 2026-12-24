@@ -33,6 +33,8 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
+#include <stb/stb_image.h>
+
 using namespace Microsoft::WRL;
 
 #pragma comment(lib, "d3d11")

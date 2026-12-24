@@ -4,7 +4,7 @@ namespace ve {
 	class Window
 	{
 	public:
-		Window(int width, int height);
+		Window(int width, int height, bool fullscreen);
 		~Window();
 
 		void PollEvents();
@@ -16,6 +16,7 @@ namespace ve {
 		void DisableCursor();
 		void EnableCursor();
 		bool IsCursorEnabled() const { return m_cursorEnabled; }
+		void ResizeWindow(int width, int height, bool fullscreen);
 
 	private:
 		static LRESULT CALLBACK WndProcInit(HWND, UINT, WPARAM, LPARAM);
@@ -25,6 +26,7 @@ namespace ve {
 		HWND m_hWnd;
 		HINSTANCE m_hInstance;
 		int m_width, m_height;
+		bool m_fullscreen;
 		bool m_cursorEnabled = true;
 	};
 }

@@ -12,9 +12,7 @@ namespace ve {
 		Renderer();
 		~Renderer();
 
-		void Clear(DirectX::XMVECTOR color);
 		void Render();
-		void Present();
 
 		ComPtr<ID3D11Device5>			GetDevice() const { return m_d3dDevice; }
 		ComPtr<ID3D11DeviceContext4>	GetDeviceContext() const { return m_d3dDeviceContext; }
@@ -28,6 +26,7 @@ namespace ve {
 		bool							CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
 		ComPtr<ID3D11VertexShader>		CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
 		ComPtr<ID3D11PixelShader>		CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
+		ComPtr<ID3D11Texture2D>			CreateTexture2D(const std::string& fileName);
 
 		template<size_t InputElementCount>
 		ComPtr<ID3D11InputLayout>		CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements);

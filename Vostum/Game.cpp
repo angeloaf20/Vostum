@@ -33,14 +33,31 @@ namespace ve {
 			//	|
 			//	v
 			auto& keyboard = Input::GetState<KeyboardState>();
-			if (keyboard.IsKeyPressed(ve::Key::Escape))
+			if (keyboard.IsKeyPressed(Key::Escape))
 			{
 				Close();
 			}
 
-			if (keyboard.IsKeyPressed(ve::Key::F11))
+			if (keyboard.IsKeyPressed(Key::F11))
 			{
 				OutputDebugStringA("F11 pressed\n");
+			}
+
+			if (keyboard.IsKeyPressed(Key::R))
+			{
+				static bool flip = false;
+
+				if (flip)
+				{
+					flip = false;
+					m_window->ResizeWindow(300, 200);
+				}
+				else
+				{
+					flip = true;
+					m_window->ResizeWindow(1800, 900);
+				}
+				
 			}
 			//	^
 			//	|
@@ -75,13 +92,10 @@ namespace ve {
 
 	void Game::DoFrame()
 	{
-		m_renderer->Render();
-	}
-
-	void Game::DoRender()
-	{
-		m_renderer->Clear(DirectX::Colors::CornflowerBlue);
-		m_renderer->Present();
+		if (m_canRender)
+		{
+			m_renderer->Render();
+		}
 	}
 
 }
