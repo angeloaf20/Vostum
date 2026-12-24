@@ -2,9 +2,5 @@
 #include "RenderPass.h"
 
 namespace ve {
-	GraphicsPipeline::GraphicsPipeline()
-	{
-	}
-
-
+	
 }
