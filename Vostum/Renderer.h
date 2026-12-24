@@ -19,8 +19,10 @@ namespace ve {
 		ComPtr<ID3D11DeviceContext4>	GetDeviceContext() const { return m_d3dDeviceContext; }
 		ComPtr<IDXGISwapChain4>			GetSwapChain() const { return m_dxgiSwapChain; }
 
+
 		template<typename VertexType>
 		VertexBuffer					CreateVertexBuffer(std::vector<VertexType>& vertices);
+
 		IndexBuffer						CreateIndexBuffer(std::vector<uint16_t>& indices);
 		bool							CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
 		ComPtr<ID3D11VertexShader>		CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
