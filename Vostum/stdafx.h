@@ -29,6 +29,10 @@
 
 #include <wrl/client.h>
 
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
 using namespace Microsoft::WRL;
 
 #pragma comment(lib, "d3d11")

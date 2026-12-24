@@ -10,9 +10,9 @@ namespace ve {
 		Model(const std::filesystem::path& path);
 
 	private:
-		bool Load();
-
-		std::vector<Mesh> meshes;
+		void ProcessNode(aiNode* node, const aiScene* scene);
+		Mesh ProcessMesh(aiMesh* mesh, const aiScene* scene);
+		std::vector<Mesh> m_meshes;
 	};
 }
 

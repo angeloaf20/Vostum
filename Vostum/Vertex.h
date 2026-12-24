@@ -3,7 +3,7 @@
 #include "Gamemath.h"
 
 namespace ve {
-	class Vertex
+	struct Vertex
 	{
 		float3 Position;
 		float3 Normal;

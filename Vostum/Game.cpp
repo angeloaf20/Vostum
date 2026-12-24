@@ -75,7 +75,7 @@ namespace ve {
 
 	void Game::DoFrame()
 	{
-		DoRender();
+		m_renderer->Render();
 	}
 
 	void Game::DoRender()

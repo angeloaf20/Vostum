@@ -13,6 +13,7 @@ namespace ve {
 		~Renderer();
 
 		void Clear(DirectX::XMVECTOR color);
+		void Render();
 		void Present();
 
 		ComPtr<ID3D11Device5>			GetDevice() const { return m_d3dDevice; }
