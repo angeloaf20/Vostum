@@ -3,6 +3,8 @@
 #include "Game.h"
 #include "EventDispatcher.h"
 
+
+
 namespace ve {
 	Renderer::Renderer() :
         m_width{ Game::Get().GetWindow().GetWidth() },
@@ -316,13 +318,6 @@ namespace ve {
             vp.TopLeftY = 0;
 
             m_d3dDeviceContext->RSSetViewports(1, &vp);
-
-            {
-                char msg[64];
-                msg[63] = 0;
-                snprintf(msg, 63, "Resized: %d, %d\n", m_width, m_height);
-                OutputDebugStringA(msg);
-            }
         }
     }
 }

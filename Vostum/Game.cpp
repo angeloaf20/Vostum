@@ -29,7 +29,7 @@ namespace ve {
 
 			EventDispatcher::Process();
 
-			// cleaner to move this somewhere else
+			// cleaner to move these somewhere else
 			//	|
 			//	v
 			auto& keyboard = Input::GetState<KeyboardState>();
@@ -41,23 +41,7 @@ namespace ve {
 			if (keyboard.IsKeyPressed(Key::F11))
 			{
 				OutputDebugStringA("F11 pressed\n");
-			}
-
-			if (keyboard.IsKeyPressed(Key::R))
-			{
-				static bool flip = false;
-
-				if (flip)
-				{
-					flip = false;
-					m_window->ResizeWindow(300, 200);
-				}
-				else
-				{
-					flip = true;
-					m_window->ResizeWindow(1800, 900);
-				}
-				
+				m_window->ToggleFullscreen();
 			}
 			//	^
 			//	|
@@ -73,7 +57,7 @@ namespace ve {
 
 	bool Game::Init()
 	{
-		m_window = std::make_unique<Window>(1280, 720);
+		m_window = std::make_unique<Window>(1280, 720, false);
 		if (!m_window)
 		{
 			return false;

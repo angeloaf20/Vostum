@@ -82,10 +82,12 @@ namespace ve {
 			0,
 			wc.lpszClassName,
 			L"Vostum",
-			WS_OVERLAPPED | WS_MINIMIZEBOX | WS_SYSMENU | WS_VISIBLE,
+			WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU  | WS_MINIMIZEBOX,
 			100, 100, m_width, m_height,
 			nullptr, nullptr, m_hInstance, this
 		);
+
+		ShowWindow(m_hWnd, SW_NORMAL);
 
 		if (!m_hWnd)
 		{
@@ -170,11 +172,58 @@ namespace ve {
 
 	void Window::ResizeWindow(int width, int height, bool fullscreen)
 	{
-		m_width = width; m_height = height;
+		if (m_fullscreen)
+		{
+			UINT windowStyles = WS_POPUP | WS_VISIBLE;
 
-		::SetWindowPos(m_hWnd, nullptr, 100, 100, width, height, 0);
+			int monitorWidth = GetSystemMetrics(SM_CXSCREEN);
+			int monitorHeight = GetSystemMetrics(SM_CYSCREEN);
 
-		EventDispatcher::PushEvent(std::make_shared<WindowResizeEvent>(width, height));
+			RECT winRect = { 0, 0, monitorWidth, monitorHeight };
+			AdjustWindowRect(&winRect, windowStyles, false);
+			int x = (monitorWidth - (winRect.right - winRect.left)) / 2;
+			int y = (monitorHeight - (winRect.bottom - winRect.top)) / 2;
+
+			SetWindowLongPtrW(m_hWnd, GWL_STYLE, windowStyles);
+			MoveWindow(m_hWnd, x, y, monitorWidth, monitorHeight, TRUE);
+		}
+		else
+		{
+			m_width = width; m_height = height;
+
+			UINT windowStyles = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+			RECT winRect = { 0, 0, m_width, m_height };
+			AdjustWindowRect(&winRect, windowStyles, false);
+			int x = (m_width - (winRect.right - winRect.left)) / 2;
+			int y = (m_height - (winRect.bottom - winRect.top)) / 2;
+
+			SetWindowLongPtrW(m_hWnd, GWL_STYLE, windowStyles);
+			MoveWindow(m_hWnd, x + 100, y + 100, m_width, m_height, TRUE);
+
+			ShowWindow(m_hWnd, SW_NORMAL);
+		}
+
+		EventDispatcher::PushEvent(std::make_shared<WindowResizeEvent>(width, height, fullscreen));
+	}
+
+	void Window::ToggleFullscreen()
+	{
+		m_fullscreen = !m_fullscreen;
+
+		static int lastWidth = 0, lastHeight = 0;
+		if (m_fullscreen)
+		{
+			lastWidth = m_width; lastHeight = m_height;
+
+			int width = GetSystemMetrics(SM_CXSCREEN);
+			int height = GetSystemMetrics(SM_CYSCREEN);
+
+			ResizeWindow(width, height, true);
+		}
+		else
+		{
+			ResizeWindow(lastWidth, lastHeight, false);
+		}
 	}
 
 	LRESULT Window::WndProcInit(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -211,6 +260,11 @@ namespace ve {
 			{
 				Game::Get().Close();
 				PostQuitMessage(0);
+			} break;
+
+			case WM_SIZE:
+			{
+				EventDispatcher::PushEvent(std::make_shared<WindowResizeEvent>(LOWORD(lParam), HIWORD(lParam), false));
 			} break;
 
 			case WM_KEYDOWN:

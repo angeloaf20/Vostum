@@ -17,6 +17,7 @@ namespace ve {
 		void EnableCursor();
 		bool IsCursorEnabled() const { return m_cursorEnabled; }
 		void ResizeWindow(int width, int height, bool fullscreen);
+		void ToggleFullscreen();
 
 	private:
 		static LRESULT CALLBACK WndProcInit(HWND, UINT, WPARAM, LPARAM);
