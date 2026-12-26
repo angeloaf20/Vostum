@@ -12,7 +12,10 @@ namespace ve {
 		void Bind();
 
 		template<typename DataType>
-		void UpdateUniform(int location, DataType* data);
+		void UpdateVertexConstantBuffer(int location, DataType* data);
+
+		template<typename DataType>
+		void UpdatePixelConstantBuffer(int location, DataType* data);
 
 	private:
 		static constexpr inline UINT		MAX_BOUND_CB_COUNT = 8U;
@@ -25,8 +28,14 @@ namespace ve {
 	};
 
 	template<typename DataType>
-	inline void ShaderSet::UpdateUniform(int location, DataType * data)
+	inline void ShaderSet::UpdateVertexConstantBuffer(int location, DataType * data)
 	{
-		
+		const auto& deviceContext = m_renderer.GetDeviceContext();
+		deviceContext->Map()
+	}
+
+	template<typename DataType>
+	inline void ShaderSet::UpdatePixelConstantBuffer(int location, DataType * data)
+	{
 	}
 }
