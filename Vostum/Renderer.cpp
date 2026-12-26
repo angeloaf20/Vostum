@@ -2,10 +2,11 @@
 #include "Renderer.h"
 #include "Game.h"
 #include "EventDispatcher.h"
-
-
+#include "ShaderSet.h"
 
 namespace ve {
+    std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
+
 	Renderer::Renderer() :
         m_width{ Game::Get().GetWindow().GetWidth() },
         m_height{ Game::Get().GetWindow().GetHeight() }
@@ -20,7 +21,13 @@ namespace ve {
         EventDispatcher::RegisterListener(m_eventListener);
 
         CreateSwapChainResources();
-	}
+	
+        g_shaderSet = std::make_unique<ShaderSet>(
+            L"Assets/Shaders/standard.vert.hlsl", 
+            L"Assets/Shaders/standard.pixel.hlsl", 
+            *this
+        );
+    }
 
 	Renderer::~Renderer()
     {
@@ -33,9 +40,10 @@ namespace ve {
         // Geometry Buffer pass
         // 
 
-        const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED/255.0f, 1.0f };
+        const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED / 255.0f, 1.0f };
         m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), colors);
 
+        g_shaderSet->Bind();
 
         m_dxgiSwapChain->Present(1, 0);
     }
@@ -88,7 +96,7 @@ namespace ve {
 
     ComPtr<ID3D11VertexShader> Renderer::CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const
     {
-        if (!CompileShader(fileName, "Main", "vs_5_0", vertexShaderBlob))
+        if (!CompileShader(fileName, "main", "vs_5_0", vertexShaderBlob))
         {
             return nullptr;
         }
@@ -108,7 +116,7 @@ namespace ve {
 
     ComPtr<ID3D11PixelShader> Renderer::CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const
     {
-        if (!CompileShader(fileName, "Main", "ps_5_0", pixelShaderBlob))
+        if (!CompileShader(fileName, "main", "ps_5_0", pixelShaderBlob))
         {
             return nullptr;
         }
@@ -139,6 +147,108 @@ namespace ve {
 
         D3D11_TEXTURE2D_DESC desc{};
         
+
+        return result;
+    }
+
+    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob)
+    {
+        std::vector<ComPtr<ID3D11Buffer>> result;
+
+        ComPtr<ID3D11ShaderReflection> vsReflection = nullptr;
+        HRESULT hr;
+
+        hr = D3DReflect(blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(vsReflection.ReleaseAndGetAddressOf()));
+        if (FAILED(hr))
+        {
+            return result;
+        }
+
+        D3D11_SHADER_DESC shaderDesc;
+        hr = vsReflection->GetDesc(&shaderDesc);
+        if (FAILED(hr))
+        {
+            return result;
+        }
+
+        result.resize(static_cast<size_t>(shaderDesc.ConstantBuffers)); 
+
+        constexpr auto roundup = [](uint32_t val, uint32_t base) -> uint32_t {
+            return (val + (base - 1)) & ~(base - 1);
+        };
+
+        for (uint32_t i = 0; i < shaderDesc.ConstantBuffers; i++)
+        {
+            D3D11_SHADER_BUFFER_DESC sbDesc;
+            auto cbRefl = vsReflection->GetConstantBufferByIndex(i);
+            cbRefl->GetDesc(&sbDesc);
+
+            D3D11_BUFFER_DESC desc{};
+            desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+            desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
+            desc.ByteWidth = roundup(sbDesc.Size, 16);
+
+            ComPtr<ID3D11Buffer> cb;
+            hr = m_d3dDevice->CreateBuffer(&desc, nullptr, cb.ReleaseAndGetAddressOf());
+            if (FAILED(hr))
+            {
+                return result;
+            }
+
+            result.emplace_back(std::move(cb));
+        }
+
+        return result;
+    }
+
+    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob)
+    {
+        std::vector<ComPtr<ID3D11Buffer>> result;
+
+        ComPtr<ID3D11ShaderReflection> psReflection = nullptr;
+        HRESULT hr;
+
+        hr = D3DReflect(blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(psReflection.ReleaseAndGetAddressOf()));
+        if (FAILED(hr))
+        {
+            return result;
+        }
+
+        D3D11_SHADER_DESC shaderDesc;
+        hr = psReflection->GetDesc(&shaderDesc);
+        if (FAILED(hr))
+        {
+            return result;
+        }
+
+        result.resize(static_cast<size_t>(shaderDesc.ConstantBuffers));
+
+        constexpr auto roundup = [](uint32_t val, uint32_t base) -> uint32_t {
+            return (val + (base - 1)) & ~(base - 1);
+        };
+
+        for (uint32_t i = 0; i < shaderDesc.ConstantBuffers; i++)
+        {
+            D3D11_SHADER_BUFFER_DESC sbDesc;
+            auto cbRefl = psReflection->GetConstantBufferByIndex(i);
+            cbRefl->GetDesc(&sbDesc);
+
+            D3D11_BUFFER_DESC desc{};
+            desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+            desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
+            desc.ByteWidth = roundup(sbDesc.Size, 16);
+
+            ComPtr<ID3D11Buffer> cb;
+            hr = m_d3dDevice->CreateBuffer(&desc, nullptr, cb.ReleaseAndGetAddressOf());
+            if (FAILED(hr))
+            {
+                return result;
+            }
+
+            result.emplace_back(std::move(cb));
+        }
 
         return result;
     }

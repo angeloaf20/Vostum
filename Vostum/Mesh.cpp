@@ -5,9 +5,21 @@
 namespace ve {
 	Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices) :
 		m_vertices{ vertices },
-		m_indices{ indices }
+		m_indices{ indices },
+		m_renderer{ Game::Get().GetRenderer() }
 	{
-		m_vertexBuffer = Game::Get().GetRenderer().CreateVertexBuffer<Vertex>(m_vertices);
+		m_vertexBuffer = Game::Get().GetRenderer().CreateVertexBuffer(m_vertices);
 		m_indexBuffer = Game::Get().GetRenderer().CreateIndexBuffer(m_indices);
+	}
+
+	void Mesh::Draw()
+	{
+		const auto stride = static_cast<UINT>(sizeof(Vertex));
+		const UINT offset = 0;
+
+		const auto& deviceContext = m_renderer.GetDeviceContext();
+
+		deviceContext->IASetIndexBuffer(m_indexBuffer.Get(), DXGI_FORMAT_R16_UINT, 0);
+		deviceContext->IASetVertexBuffers(0, 1, m_vertexBuffer.GetAddressOf(), &stride, &offset);
 	}
 }

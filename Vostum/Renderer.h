@@ -14,22 +14,23 @@ namespace ve {
 
 		void Render();
 
-		ComPtr<ID3D11Device5>			GetDevice() const { return m_d3dDevice; }
-		ComPtr<ID3D11DeviceContext4>	GetDeviceContext() const { return m_d3dDeviceContext; }
-		ComPtr<IDXGISwapChain4>			GetSwapChain() const { return m_dxgiSwapChain; }
-
+		ComPtr<ID3D11Device5>				GetDevice() const { return m_d3dDevice; }
+		ComPtr<ID3D11DeviceContext4>		GetDeviceContext() const { return m_d3dDeviceContext; }
+		ComPtr<IDXGISwapChain4>				GetSwapChain() const { return m_dxgiSwapChain; }
 
 		template<typename VertexType>
-		VertexBuffer					CreateVertexBuffer(std::vector<VertexType>& vertices);
+		VertexBuffer						CreateVertexBuffer(std::vector<VertexType>& vertices);
 
-		IndexBuffer						CreateIndexBuffer(std::vector<uint16_t>& indices);
-		bool							CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
-		ComPtr<ID3D11VertexShader>		CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
-		ComPtr<ID3D11PixelShader>		CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
-		ComPtr<ID3D11Texture2D>			CreateTexture2D(const std::string& fileName);
+		IndexBuffer							CreateIndexBuffer(std::vector<uint16_t>& indices);
+		bool								CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
+		ComPtr<ID3D11VertexShader>			CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
+		ComPtr<ID3D11PixelShader>			CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
+		ComPtr<ID3D11Texture2D>				CreateTexture2D(const std::string& fileName);
+		std::vector<ComPtr<ID3D11Buffer>>	CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob);
+		std::vector<ComPtr<ID3D11Buffer>>	CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob);
 
 		template<size_t InputElementCount>
-		ComPtr<ID3D11InputLayout>		CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements);
+		ComPtr<ID3D11InputLayout>			CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements);
 
 	private:
 		void InitDevice();

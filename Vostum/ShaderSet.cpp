@@ -3,9 +3,9 @@
 #include "Game.h"
 
 namespace ve {
-	ShaderSet::ShaderSet(const std::wstring& vertexPath, const std::wstring& pixelPath)
+	ShaderSet::ShaderSet(const std::wstring& vertexPath, const std::wstring& pixelPath, Renderer& renderer) :
+		m_renderer{ renderer }
 	{
-		auto& renderer = Game::Get().GetRenderer();
 		ComPtr<ID3DBlob> vertexBlob, pixelBlob;
 		m_vertexShader = renderer.CreateVertexShader(vertexPath, vertexBlob);
 		m_pixelShader = renderer.CreatePixelShader(pixelPath, pixelBlob);
@@ -18,5 +18,14 @@ namespace ve {
 
 	ShaderSet::~ShaderSet()
 	{
+	}
+
+	void ShaderSet::Bind()
+	{ 
+		const auto& deviceContext = m_renderer.GetDeviceContext();
+		deviceContext->VSSetShader(m_vertexShader.Get(), nullptr, 0);
+		deviceContext->PSSetShader(m_pixelShader.Get(), nullptr, 0);
+		deviceContext->IASetInputLayout(m_inputLayout.Get());
+		deviceContext->VSSetConstantBuffers(0, MAX_BOUND_CB_COUNT, &m_vertexConstantBuffers[0]);
 	}
 }

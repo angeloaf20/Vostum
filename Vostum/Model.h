@@ -9,6 +9,8 @@ namespace ve {
 		// models and other resources should ideally be loaded in from binary data
 		Model(const std::filesystem::path& path);
 
+		void Draw();
+
 	private:
 		void ProcessNode(aiNode* node, const aiScene* scene);
 		Mesh ProcessMesh(aiMesh* mesh, const aiScene* scene);

@@ -78,4 +78,11 @@ namespace ve {
 		return Mesh{ vertices, indices };
 	}
 
+	void Model::Draw()
+	{
+		for (auto& mesh : m_meshes)
+		{
+			mesh.Draw();
+		}
+	}
 }
