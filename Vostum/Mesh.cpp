@@ -3,13 +3,13 @@
 #include "Game.h"
 
 namespace ve {
-	Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<uint16_t>& indices) :
+	Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices) :
 		m_vertices{ vertices },
 		m_indices{ indices },
 		m_renderer{ Game::Get().GetRenderer() }
 	{
-		m_vertexBuffer = Game::Get().GetRenderer().CreateVertexBuffer(m_vertices);
-		m_indexBuffer = Game::Get().GetRenderer().CreateIndexBuffer(m_indices);
+		m_vertexBuffer = m_renderer.CreateVertexBuffer(m_vertices);
+		m_indexBuffer = m_renderer.CreateIndexBuffer(m_indices);
 	}
 
 	void Mesh::Draw()
@@ -19,7 +19,8 @@ namespace ve {
 
 		const auto& deviceContext = m_renderer.GetDeviceContext();
 
-		deviceContext->IASetIndexBuffer(m_indexBuffer.Get(), DXGI_FORMAT_R16_UINT, 0);
+		deviceContext->IASetIndexBuffer(m_indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
 		deviceContext->IASetVertexBuffers(0, 1, m_vertexBuffer.GetAddressOf(), &stride, &offset);
+		deviceContext->DrawIndexed(m_indices.size(), 0, 0);
 	}
 }

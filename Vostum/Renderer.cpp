@@ -3,9 +3,11 @@
 #include "Game.h"
 #include "EventDispatcher.h"
 #include "ShaderSet.h"
+#include "Model.h"
 
 namespace ve {
     std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
+    std::unique_ptr<Model> g_model = nullptr;
 
 	Renderer::Renderer() :
         m_width{ Game::Get().GetWindow().GetWidth() },
@@ -21,12 +23,6 @@ namespace ve {
         EventDispatcher::RegisterListener(m_eventListener);
 
         CreateSwapChainResources();
-	
-        g_shaderSet = std::make_unique<ShaderSet>(
-            L"Assets/Shaders/standard.vert.hlsl", 
-            L"Assets/Shaders/standard.pixel.hlsl", 
-            *this
-        );
     }
 
 	Renderer::~Renderer()
@@ -42,19 +38,34 @@ namespace ve {
 
         const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED / 255.0f, 1.0f };
         m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), colors);
-
+        m_d3dDeviceContext->ClearDepthStencilView(m_d3dDepthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+        m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
+        m_d3dDeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         g_shaderSet->Bind();
+
+        g_model->Draw();
 
         m_dxgiSwapChain->Present(1, 0);
     }
 
-    IndexBuffer Renderer::CreateIndexBuffer(std::vector<uint16_t>& indices)
+    void Renderer::Init()
     {
-        IndexBuffer result;
+        g_shaderSet = std::make_unique<ShaderSet>(
+            L"Assets/Shaders/standard.vert.hlsl",
+            L"Assets/Shaders/standard.pixel.hlsl",
+            *this
+        );
+
+        g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
+    }
+
+    ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)
+    {
+        ComPtr<ID3D11Buffer> result;
 
         D3D11_BUFFER_DESC desc{};
-        desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_VERTEX_BUFFER;
-        desc.ByteWidth = static_cast<UINT>(sizeof(uint16_t));
+        desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_INDEX_BUFFER;
+        desc.ByteWidth = static_cast<UINT>(sizeof(uint32_t) * indices.size());
         desc.Usage = D3D11_USAGE_DEFAULT;
 
         D3D11_SUBRESOURCE_DATA data{};
@@ -79,12 +90,14 @@ namespace ve {
             profile.data(),
             compileFlags,
             0,
-            &tempShaderBlob,
-            &errorBlob)))
+            tempShaderBlob.ReleaseAndGetAddressOf(),
+            errorBlob.ReleaseAndGetAddressOf())))
         {
-            if (errorBlob != nullptr)
+            if (errorBlob)
             {
-                std::printf("Error\n");
+                char msg[256];
+                snprintf(msg, errorBlob->GetBufferSize(), "%s\n", errorBlob->GetBufferPointer());
+                OutputDebugStringA(msg);
             }
 
             return false;
@@ -151,7 +164,7 @@ namespace ve {
         return result;
     }
 
-    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob)
+    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers)
     {
         std::vector<ComPtr<ID3D11Buffer>> result;
 
@@ -171,8 +184,6 @@ namespace ve {
             return result;
         }
 
-        result.resize(static_cast<size_t>(shaderDesc.ConstantBuffers)); 
-
         constexpr auto roundup = [](uint32_t val, uint32_t base) -> uint32_t {
             return (val + (base - 1)) & ~(base - 1);
         };
@@ -185,7 +196,16 @@ namespace ve {
 
             D3D11_BUFFER_DESC desc{};
             desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-            desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+
+            if (useDynamicBuffers)
+            {
+                desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+            }
+            else
+            {
+                desc.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
+            }
+
             desc.CPUAccessFlags = D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
             desc.ByteWidth = roundup(sbDesc.Size, 16);
 
@@ -202,7 +222,7 @@ namespace ve {
         return result;
     }
 
-    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob)
+    std::vector<ComPtr<ID3D11Buffer>> Renderer::CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers)
     {
         std::vector<ComPtr<ID3D11Buffer>> result;
 
@@ -222,11 +242,9 @@ namespace ve {
             return result;
         }
 
-        result.resize(static_cast<size_t>(shaderDesc.ConstantBuffers));
-
         constexpr auto roundup = [](uint32_t val, uint32_t base) -> uint32_t {
             return (val + (base - 1)) & ~(base - 1);
-        };
+            };
 
         for (uint32_t i = 0; i < shaderDesc.ConstantBuffers; i++)
         {
@@ -249,6 +267,111 @@ namespace ve {
 
             result.emplace_back(std::move(cb));
         }
+
+        return result;
+    }
+
+    ComPtr<ID3D11InputLayout> Renderer::CreateInputLayout(ComPtr<ID3D11VertexShader>& vertexShader, ComPtr<ID3DBlob>& shaderBlob)
+    {
+        ComPtr<ID3D11InputLayout> result;
+
+        ComPtr<ID3D11ShaderReflection> vsReflection = nullptr;
+        HRESULT hr;
+
+        hr = D3DReflect(shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), IID_PPV_ARGS(vsReflection.GetAddressOf()));
+        if (FAILED(hr))
+        {
+            return nullptr;
+        }
+
+        D3D11_SHADER_DESC shaderDesc;
+        hr = vsReflection->GetDesc(&shaderDesc);
+        if (FAILED(hr))
+        {
+            return nullptr;
+        }
+
+        uint32_t byteOffset = 0;
+        std::vector<D3D11_INPUT_ELEMENT_DESC> inputLayoutDesc;
+        for (uint32_t i = 0; i < shaderDesc.InputParameters; i++)
+        {
+            D3D11_SIGNATURE_PARAMETER_DESC paramDesc;
+            vsReflection->GetInputParameterDesc(i, &paramDesc);
+
+            D3D11_INPUT_ELEMENT_DESC elementDesc{};
+            elementDesc.SemanticName = paramDesc.SemanticName;
+            elementDesc.SemanticIndex = paramDesc.SemanticIndex;
+            elementDesc.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+            elementDesc.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+            elementDesc.InstanceDataStepRate = 0;
+
+            // determine DXGI format
+            if (paramDesc.Mask == 1)
+            {
+                if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_UINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32_UINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_SINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32_SINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_FLOAT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32_FLOAT;
+                }
+            }
+            else if (paramDesc.Mask <= 3)
+            {
+                if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_UINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32_UINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_SINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32_SINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_FLOAT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32_FLOAT;
+                }
+            }
+            else if (paramDesc.Mask <= 7)
+            {
+                if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_UINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32_UINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_SINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32_SINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_FLOAT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32_FLOAT;
+                }
+            }
+            else if (paramDesc.Mask <= 15)
+            {
+                if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_UINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32A32_UINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_SINT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32A32_SINT;
+                }
+                else if (paramDesc.ComponentType == D3D_REGISTER_COMPONENT_FLOAT32)
+                {
+                    elementDesc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+                }
+            }
+
+
+            inputLayoutDesc.emplace_back(elementDesc);
+        }
+
+        hr = m_d3dDevice->CreateInputLayout(inputLayoutDesc.data(), inputLayoutDesc.size(), shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), result.GetAddressOf());
 
         return result;
     }

@@ -7,7 +7,7 @@ namespace ve {
 	{
 		Assimp::Importer importer;
 		
-		const aiScene* scene = importer.ReadFile(path.string(), aiProcess_Triangulate);
+		const aiScene* scene = importer.ReadFile(path.string(), aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
 
 		if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 		{
@@ -33,8 +33,8 @@ namespace ve {
 
 	Mesh Model::ProcessMesh(aiMesh * mesh, const aiScene * scene)
 	{
-		std::vector<Vertex> vertices;
-		std::vector<uint16_t> indices;
+		std::vector<Vertex> vertices{};
+		std::vector<uint32_t> indices{};
 
 		for (uint32_t v = 0; v < mesh->mNumVertices; v++)
 		{
@@ -47,7 +47,7 @@ namespace ve {
 
 			if (mesh->HasNormals())
 			{
-				vertex.Normal = float3{ mesh->mVertices[v].x, mesh->mVertices[v].y, mesh->mVertices[v].z };
+				vertex.Normal = float3{ mesh->mNormals[v].x, mesh->mNormals[v].y, mesh->mNormals[v].z };
 			}
 			else
 			{
@@ -71,7 +71,7 @@ namespace ve {
 			aiFace face = mesh->mFaces[f];
 			for (uint32_t i = 0; i < face.mNumIndices; i++)
 			{
-				indices.emplace_back(face.mIndices[f]);
+				indices.emplace_back(face.mIndices[i]);
 			}
 		}
 

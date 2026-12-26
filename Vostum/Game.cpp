@@ -69,6 +69,8 @@ namespace ve {
 			return false;
 		}
 
+		m_renderer->Init();
+
 		//m_window->DisableCursor();
 
 		return true;

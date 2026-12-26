@@ -2,9 +2,6 @@
 
 #include "EventListener.h"
 
-using VertexBuffer = ComPtr<ID3D11Buffer>;
-using IndexBuffer = ComPtr<ID3D11Buffer>;
-
 namespace ve {
 	class Renderer
 	{
@@ -14,23 +11,23 @@ namespace ve {
 
 		void Render();
 
-		ComPtr<ID3D11Device5>				GetDevice() const { return m_d3dDevice; }
-		ComPtr<ID3D11DeviceContext4>		GetDeviceContext() const { return m_d3dDeviceContext; }
-		ComPtr<IDXGISwapChain4>				GetSwapChain() const { return m_dxgiSwapChain; }
+		void Init();
+
+		ComPtr<ID3D11Device5>									GetDevice() const { return m_d3dDevice; }
+		ComPtr<ID3D11DeviceContext4>							GetDeviceContext() const { return m_d3dDeviceContext; }
+		ComPtr<IDXGISwapChain4>									GetSwapChain() const { return m_dxgiSwapChain; }
 
 		template<typename VertexType>
-		VertexBuffer						CreateVertexBuffer(std::vector<VertexType>& vertices);
+		ComPtr<ID3D11Buffer>									CreateVertexBuffer(std::vector<VertexType>& vertices);
 
-		IndexBuffer							CreateIndexBuffer(std::vector<uint16_t>& indices);
-		bool								CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
-		ComPtr<ID3D11VertexShader>			CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
-		ComPtr<ID3D11PixelShader>			CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
-		ComPtr<ID3D11Texture2D>				CreateTexture2D(const std::string& fileName);
-		std::vector<ComPtr<ID3D11Buffer>>	CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob);
-		std::vector<ComPtr<ID3D11Buffer>>	CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob);
-
-		template<size_t InputElementCount>
-		ComPtr<ID3D11InputLayout>			CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements);
+		ComPtr<ID3D11Buffer>									CreateIndexBuffer(std::vector<uint32_t>& indices);
+		bool													CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
+		ComPtr<ID3D11VertexShader>								CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
+		ComPtr<ID3D11PixelShader>								CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
+		ComPtr<ID3D11Texture2D>									CreateTexture2D(const std::string& fileName);
+		std::vector<ComPtr<ID3D11Buffer>>						CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
+		std::vector<ComPtr<ID3D11Buffer>>						CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
+		ComPtr<ID3D11InputLayout>								CreateInputLayout(ComPtr<ID3D11VertexShader>& vertexShader, ComPtr<ID3DBlob>& shaderBlob);
 
 	private:
 		void InitDevice();
@@ -52,37 +49,19 @@ namespace ve {
 	};
 
 	template<typename VertexType>
-	inline VertexBuffer Renderer::CreateVertexBuffer(std::vector<VertexType>& vertices)
+	inline ComPtr<ID3D11Buffer> Renderer::CreateVertexBuffer(std::vector<VertexType>& vertices)
 	{
-		VertexBuffer result;
+		ComPtr<ID3D11Buffer> result;
 
 		D3D11_BUFFER_DESC desc{};
 		desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_VERTEX_BUFFER;
-		desc.ByteWidth = static_cast<UINT>(sizeof(VertexType));
+		desc.ByteWidth = static_cast<UINT>(sizeof(VertexType) * vertices.size());
 		desc.Usage = D3D11_USAGE_DEFAULT;
 
 		D3D11_SUBRESOURCE_DATA data{};
 		data.pSysMem = vertices.data();
 
 		m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
-
-		return result;
-	}
-
-	template<size_t InputElementCount>
-	inline ComPtr<ID3D11InputLayout> Renderer::CreateInputLayout(ComPtr<ID3DBlob>& shaderBlob, const std::array<D3D11_INPUT_ELEMENT_DESC, InputElementCount>& inputElements)
-	{
-		ComPtr<ID3D11InputLayout> result;
-
-		if (FAILED(m_d3dDevice->CreateInputLayout(
-			inputElements.data(),
-			InputElementCount,
-			shaderBlob->GetBufferPointer(),
-			shaderBlob->GetBufferSize(),
-			result.ReleaseAndGetAddressOf())))
-		{
-			return nullptr;
-		}
 
 		return result;
 	}

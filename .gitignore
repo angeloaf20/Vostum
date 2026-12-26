@@ -3,4 +3,5 @@
 out/
 build/
 Debug/
-
+Game/*.exe
+Game/*.pdb

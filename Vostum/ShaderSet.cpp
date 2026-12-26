@@ -3,17 +3,18 @@
 #include "Game.h"
 
 namespace ve {
-	ShaderSet::ShaderSet(const std::wstring& vertexPath, const std::wstring& pixelPath, Renderer& renderer) :
+	ShaderSet::ShaderSet(const std::wstring& vertexPath, const std::wstring& pixelPath, Renderer& renderer, bool useDynamicBuffers) :
 		m_renderer{ renderer }
 	{
 		ComPtr<ID3DBlob> vertexBlob, pixelBlob;
 		m_vertexShader = renderer.CreateVertexShader(vertexPath, vertexBlob);
 		m_pixelShader = renderer.CreatePixelShader(pixelPath, pixelBlob);
-		m_inputLayout = renderer.CreateInputLayout(vertexBlob, std::array{
-			D3D11_INPUT_ELEMENT_DESC{ "POS", 0, DXGI_FORMAT_R32G32B32_FLOAT,	0,								0,	D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA },
-			D3D11_INPUT_ELEMENT_DESC{ "NORM", 0, DXGI_FORMAT_R32G32B32_FLOAT,	0,	D3D11_APPEND_ALIGNED_ELEMENT,	D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA },
-			D3D11_INPUT_ELEMENT_DESC{ "TEX", 0, DXGI_FORMAT_R32G32_FLOAT,		0,	D3D11_APPEND_ALIGNED_ELEMENT,	D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA },
-		});
+		m_inputLayout = renderer.CreateInputLayout(m_vertexShader, vertexBlob);
+		m_vertexConstantBuffers = renderer.CreateVertexConstantBuffers(m_vertexShader, vertexBlob, useDynamicBuffers);
+		m_pixelConstantBuffers = renderer.CreatePixelConstantBuffers(m_pixelShader, pixelBlob, useDynamicBuffers);
+
+		m_vertexConstantBuffers.resize(MAX_BOUND_CB_COUNT);
+		m_pixelConstantBuffers.resize(MAX_BOUND_CB_COUNT);
 	}
 
 	ShaderSet::~ShaderSet()
@@ -27,5 +28,6 @@ namespace ve {
 		deviceContext->PSSetShader(m_pixelShader.Get(), nullptr, 0);
 		deviceContext->IASetInputLayout(m_inputLayout.Get());
 		deviceContext->VSSetConstantBuffers(0, MAX_BOUND_CB_COUNT, &m_vertexConstantBuffers[0]);
+		deviceContext->PSSetConstantBuffers(0, MAX_BOUND_CB_COUNT, &m_pixelConstantBuffers[0]);
 	}
 }
