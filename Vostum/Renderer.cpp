@@ -4,6 +4,9 @@
 #include "EventDispatcher.h"
 #include "ShaderSet.h"
 #include "Model.h"
+#include "Input.h"
+#include <random>
+#include "Camera.h"
 
 struct VS_PerObjectCB
 {
@@ -19,6 +22,9 @@ struct VS_PerFrameCB
 namespace ve {
     std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
     std::unique_ptr<Model> g_model = nullptr;
+    std::unique_ptr<Camera> g_camera = nullptr;
+
+    std::vector<DirectX::XMFLOAT3> positions;
 
 	Renderer::Renderer() :
         m_width{ Game::Get().GetWindow().GetWidth() },
@@ -47,38 +53,95 @@ namespace ve {
         // Geometry Buffer pass
         // 
 
+        {
+            auto& keyboard = Input::GetState<KeyboardState>();
+            auto& mouse = Input::GetState<MouseState>();
+            const auto delta = mouse.Delta();
+
+            if (delta.first != 0.0f && delta.second != 0.0f)
+            {
+                g_camera->Rotate(-delta.first, -delta.second);
+            }
+
+            if (keyboard.IsKeyDown(Key::W))
+            {
+                g_camera->MoveZ(-0.5f);
+            }
+        }
+
         const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED / 255.0f, 1.0f };
         m_d3dDeviceContext->ClearRenderTargetView(m_d3dRenderTargetView.Get(), colors);
         m_d3dDeviceContext->ClearDepthStencilView(m_d3dDepthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
         m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
         m_d3dDeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+        g_shaderSet->Bind();
+
         {
             VS_PerObjectCB data{};
-            data.world = DirectX::XMMatrixIdentity();
+            data.world = DirectX::XMMatrixTranslation(0.0f, 0.0f, 0.0f);
             g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
         }
 
         {
-            DirectX::XMFLOAT3 eye = { 0.0f, 0.0f, 5.0f };
+            DirectX::XMFLOAT3 eye = { 0.0f, 0.0f, 10.0f };
             DirectX::XMFLOAT3 focus = { 0.0f, 0.0f, 0.0f };
             DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
 
             VS_PerFrameCB data;
-            data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
-            data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 100.0f);
+
+            data.view = g_camera->ViewMatrix();
+            data.proj = g_camera->ProjectionMatrix();
+
+            //data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
+            //data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 1000.0f);
             g_shaderSet->UpdateVertexConstantBuffer(1, &data, sizeof(VS_PerFrameCB));
         }
 
-        g_shaderSet->Bind();
-
         g_model->Draw();
+
+        //for (size_t i = 0; i < 100; i++)
+        //{
+        //    for (size_t j = 0; j < 100; j++)
+        //    {
+        //        {
+        //            VS_PerObjectCB data{};
+        //            data.world = DirectX::XMMatrixTranslation(j * 2, 0.0f, i*2);
+        //            g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
+        //        }
+
+        //        {
+        //            DirectX::XMFLOAT3 eye = { 0.0f, 10.0f, 100.0f };
+        //            DirectX::XMFLOAT3 focus = { 0.0f, 0.0f, 0.0f };
+        //            DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+
+        //            VS_PerFrameCB data;
+        //            data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
+        //            data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 1000.0f);
+        //            g_shaderSet->UpdateVertexConstantBuffer(1, &data, sizeof(VS_PerFrameCB));
+        //        }
+        //    }
+
+        //    g_model->Draw();
+        //}
 
         m_dxgiSwapChain->Present(1, 0);
     }
 
     void Renderer::Init()
     {
+        std::srand(std::time({}));
+        positions.resize(100);
+        
+        for (auto& pos : positions)
+        {
+            float x = static_cast<float>((std::rand() % 100)) + 1.0f;
+            float z = static_cast<float>((std::rand() % 100)) + 1.0f;
+            pos = { x, 0.0f, z };
+        }
+
+        g_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{0.0f, 5.0f, 1.0f});
+
         g_shaderSet = std::make_unique<ShaderSet>(
             L"Assets/Shaders/standard.vert.hlsl",
             L"Assets/Shaders/standard.pixel.hlsl",
@@ -125,7 +188,7 @@ namespace ve {
             if (errorBlob)
             {
                 char msg[256];
-                snprintf(msg, errorBlob->GetBufferSize(), "%s\n", errorBlob->GetBufferPointer());
+                snprintf(msg, errorBlob->GetBufferSize(), "%s\n", reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
                 OutputDebugStringA(msg);
             }
 

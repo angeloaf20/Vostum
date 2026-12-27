@@ -42,6 +42,24 @@ static ve::Key VirtualKeyToKey(const uint32_t vk)
 		case VK_SPACE:
 			return ve::Key::Space;
 
+		case VK_LCONTROL:
+			return ve::Key::LeftControl;
+
+		case VK_RCONTROL:
+			return ve::Key::RightControl;
+
+		case VK_LEFT:
+			return ve::Key::Left;
+
+		case VK_RIGHT:
+			return ve::Key::Right;
+
+		case VK_UP:
+			return ve::Key::Up;
+
+		case VK_DOWN:
+			return ve::Key::Down;
+
 		default:
 			break;
 	}
