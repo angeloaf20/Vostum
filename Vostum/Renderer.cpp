@@ -5,6 +5,17 @@
 #include "ShaderSet.h"
 #include "Model.h"
 
+struct VS_PerObjectCB
+{
+    DirectX::XMMATRIX world;
+};
+
+struct VS_PerFrameCB
+{
+    DirectX::XMMATRIX view;
+    DirectX::XMMATRIX proj;
+};
+
 namespace ve {
     std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
     std::unique_ptr<Model> g_model = nullptr;
@@ -41,6 +52,24 @@ namespace ve {
         m_d3dDeviceContext->ClearDepthStencilView(m_d3dDepthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
         m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
         m_d3dDeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+        {
+            VS_PerObjectCB data{};
+            data.world = DirectX::XMMatrixIdentity();
+            g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
+        }
+
+        {
+            DirectX::XMFLOAT3 eye = { 0.0f, 0.0f, 5.0f };
+            DirectX::XMFLOAT3 focus = { 0.0f, 0.0f, 0.0f };
+            DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+
+            VS_PerFrameCB data;
+            data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
+            data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 100.0f);
+            g_shaderSet->UpdateVertexConstantBuffer(1, &data, sizeof(VS_PerFrameCB));
+        }
+
         g_shaderSet->Bind();
 
         g_model->Draw();

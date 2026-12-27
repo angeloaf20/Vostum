@@ -1,12 +1,12 @@
-cbuffer PerObject : register(b0)
+cbuffer VS_PerObjectCB : register(b0)
 {
-    float4x4 world;
+    row_major float4x4 world;
 };
 
-cbuffer PerFrame : register(b1)
+cbuffer VS_PerFrameCB : register(b1)
 {
-    float4x4 view;
-    float4x4 proj;
+    row_major float4x4 view;
+    row_major float4x4 proj;
 };
 
 struct VertexIn
