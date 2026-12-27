@@ -135,7 +135,7 @@ namespace ve {
             *this
         );
 
-        g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
+        g_model = std::make_unique<Model>("Assets/Models/arrow.gltf");
     }
 
     ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)

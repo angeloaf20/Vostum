@@ -30,7 +30,7 @@ namespace ve {
 		m_oldRot = rot;
 
 		const auto fwd = DirectX::XMVector3Normalize(DirectX::XMVector3Rotate(DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f), rot));
-		const auto right = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f), fwd));
+		const auto right = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(DirectX::XMVectorSet(0.0f, -1.0f, 0.0f, 0.0f), fwd));
 		const auto up = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(right, fwd));
 
 		DirectX::XMStoreFloat3(&Forward, fwd);
@@ -58,16 +58,19 @@ namespace ve {
 
 	DirectX::XMMATRIX Camera::ViewMatrix() const
 	{
-		return DirectX::XMMatrixLookAtLH(
+		return DirectX::XMMatrixLookAtRH(
 			DirectX::XMLoadFloat3(&Position),
 			DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&Position), DirectX::XMLoadFloat3(&Forward)),
+			//DirectX::XMVectorSet(0.0f, 0.0f, 7.5f, 0.0f),
+			//DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
+			//DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f)
 			DirectX::XMLoadFloat3(&Up)
 		);
 	}
 
 	DirectX::XMMATRIX Camera::ProjectionMatrix() const
 	{
-		return DirectX::XMMatrixPerspectiveFovLH(Fov, AspectRatio, NearPlane, FarPlane);
+		return DirectX::XMMatrixPerspectiveFovRH(Fov, AspectRatio, NearPlane, FarPlane);
 	}
 
 }

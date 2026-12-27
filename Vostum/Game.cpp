@@ -47,7 +47,7 @@ namespace ve {
 
 			const auto delta = mouse.Delta();
 
-			m_camera->Rotate(-delta.first, -delta.second);
+			m_camera->Rotate(delta.first, -delta.second);
 
 			if (keyboard.IsKeyDown(Key::W))
 			{
@@ -59,11 +59,11 @@ namespace ve {
 			}
 			if (keyboard.IsKeyDown(Key::A))
 			{
-				m_camera->MoveX(0.5f);
+				m_camera->MoveX(-0.5f);
 			}
 			if (keyboard.IsKeyDown(Key::D))
 			{
-				m_camera->MoveX(-0.5f);
+				m_camera->MoveX(0.5f);
 			}
 
 			//	^
@@ -98,7 +98,7 @@ namespace ve {
 
 		m_window->DisableCursor();
 
-		m_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{ 0.0f, 5.0f, 1.0f });
+		m_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{ 0.0f, 0.0f, 1.0f });
 
 		return true;
 	}
