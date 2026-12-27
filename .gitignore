@@ -3,5 +3,5 @@
 out/
 build/
 Debug/
-Game/*.exe
-Game/*.pdb
+Game/Vostum.exe
+Game/Vostum.pdb
