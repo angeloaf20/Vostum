@@ -3,13 +3,15 @@
 #include "EventListener.h"
 
 namespace ve {
+	class Camera;
+
 	class Renderer
 	{
 	public:
 		Renderer();
 		~Renderer();
 
-		void Render();
+		void Render(Camera& camera);
 
 		void Init();
 

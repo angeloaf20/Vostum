@@ -11,6 +11,7 @@ namespace ve {
 		NearPlane{ nearPlane },
 		FarPlane{ farPlane }
 	{
+		m_oldRot = DirectX::XMQuaternionIdentity();
 		Rotate(0.0f, 0.0f);
 	}
 
@@ -24,7 +25,9 @@ namespace ve {
 		const auto pitchRad = DirectX::XMConvertToRadians(Pitch);
 		const auto yawRad = DirectX::XMConvertToRadians(Yaw);
 
-			auto rot = DirectX::XMQuaternionRotationRollPitchYaw(pitchRad, yawRad, 0.0f);
+		auto newRot = DirectX::XMQuaternionRotationRollPitchYaw(pitchRad, yawRad, 0.0f);
+		auto rot = DirectX::XMQuaternionSlerp(m_oldRot, newRot, 0.25f);
+		m_oldRot = rot;
 
 		const auto fwd = DirectX::XMVector3Normalize(DirectX::XMVector3Rotate(DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f), rot));
 		const auto right = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f), fwd));

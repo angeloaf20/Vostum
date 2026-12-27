@@ -31,7 +31,7 @@ namespace ve {
 	private:
 		std::unique_ptr<Window> m_window;
 		std::unique_ptr<Renderer> m_renderer;
-
+		std::unique_ptr<Camera> m_camera{};
 		bool m_running = true;
 		bool m_canRender = true;
 	};

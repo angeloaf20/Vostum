@@ -22,7 +22,6 @@ struct VS_PerFrameCB
 namespace ve {
     std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
     std::unique_ptr<Model> g_model = nullptr;
-    std::unique_ptr<Camera> g_camera = nullptr;
 
     std::vector<DirectX::XMFLOAT3> positions;
 
@@ -46,7 +45,7 @@ namespace ve {
     {
 	}
 
-    void Renderer::Render()
+    void Renderer::Render(Camera& camera)
     {
         // Frustum culling
         // Occlusion culling
@@ -56,17 +55,7 @@ namespace ve {
         {
             auto& keyboard = Input::GetState<KeyboardState>();
             auto& mouse = Input::GetState<MouseState>();
-            const auto delta = mouse.Delta();
 
-            if (delta.first != 0.0f && delta.second != 0.0f)
-            {
-                g_camera->Rotate(-delta.first, -delta.second);
-            }
-
-            if (keyboard.IsKeyDown(Key::W))
-            {
-                g_camera->MoveZ(-0.5f);
-            }
         }
 
         const float colors[] = { 0x64 / 255.0f, 0x95 / 255.0f, 0xED / 255.0f, 1.0f };
@@ -90,8 +79,8 @@ namespace ve {
 
             VS_PerFrameCB data;
 
-            data.view = g_camera->ViewMatrix();
-            data.proj = g_camera->ProjectionMatrix();
+            data.view = camera.ViewMatrix();
+            data.proj = camera.ProjectionMatrix();
 
             //data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
             //data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 1000.0f);
@@ -139,8 +128,6 @@ namespace ve {
             float z = static_cast<float>((std::rand() % 100)) + 1.0f;
             pos = { x, 0.0f, z };
         }
-
-        g_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{0.0f, 5.0f, 1.0f});
 
         g_shaderSet = std::make_unique<ShaderSet>(
             L"Assets/Shaders/standard.vert.hlsl",

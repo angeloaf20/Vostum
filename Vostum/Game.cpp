@@ -2,6 +2,7 @@
 #include "Game.h"
 #include "EventDispatcher.h"
 #include "Input.h"
+#include "Camera.h"
 
 namespace ve {
 	Game::Game() :
@@ -23,7 +24,6 @@ namespace ve {
 
 		while (m_running)
 		{
-			Input::Update();
 
 			m_window->PollEvents();
 
@@ -33,6 +33,7 @@ namespace ve {
 			//	|
 			//	v
 			auto& keyboard = Input::GetState<KeyboardState>();
+			auto& mouse = Input::GetState<MouseState>();
 			if (keyboard.IsKeyPressed(Key::Escape))
 			{
 				Close();
@@ -43,12 +44,36 @@ namespace ve {
 				OutputDebugStringA("F11 pressed\n");
 				m_window->ToggleFullscreen();
 			}
+
+			const auto delta = mouse.Delta();
+
+			m_camera->Rotate(-delta.first, -delta.second);
+
+			if (keyboard.IsKeyDown(Key::W))
+			{
+				m_camera->MoveZ(0.5f);
+			}
+			if (keyboard.IsKeyDown(Key::S))
+			{
+				m_camera->MoveZ(-0.5f);
+			}
+			if (keyboard.IsKeyDown(Key::A))
+			{
+				m_camera->MoveX(0.5f);
+			}
+			if (keyboard.IsKeyDown(Key::D))
+			{
+				m_camera->MoveX(-0.5f);
+			}
+
 			//	^
 			//	|
 
 			DoFrame();
 
-			Sleep(16);
+			Input::Update();
+
+			//Sleep(16);
 			
 		}
 
@@ -73,6 +98,8 @@ namespace ve {
 
 		m_window->DisableCursor();
 
+		m_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{ 0.0f, 5.0f, 1.0f });
+
 		return true;
 	}
 
@@ -80,7 +107,7 @@ namespace ve {
 	{
 		if (m_canRender)
 		{
-			m_renderer->Render();
+			m_renderer->Render(*m_camera);
 		}
 	}
 
