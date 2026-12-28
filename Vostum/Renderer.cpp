@@ -88,11 +88,11 @@ namespace ve {
 
         g_shaderSet->Bind();
 
-        {
-            VS_PerObjectCB data{};
-            data.world = DirectX::XMMatrixTranslation(0.0f, 0.0f, 2.0f);
-            g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
-        }
+        //{
+        //    VS_PerObjectCB data{};
+        //    data.world = DirectX::XMMatrixTranslation(0.0f, 0.0f, 2.0f);
+        //    g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
+        //}
 
         {
             VS_PerFrameCB data{};
@@ -102,45 +102,36 @@ namespace ve {
         }
 
         {
-            PS_PerObjectCB data{};
-            data.objectColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            g_shaderSet->UpdatePixelConstantBuffer(0, &data, sizeof(PS_PerObjectCB));
-        }
-
-        {
             PS_PerFrameCB data{};
             data.lightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            data.lightPosition = { 0.0f, 0.0f, -10.5f };
+            data.lightPosition = { 0.0f, 1.0f, -1.0f };
             data.viewPosition = camera.Position;
             g_shaderSet->UpdatePixelConstantBuffer(1, &data, sizeof(PS_PerFrameCB));
         }
 
-        g_model->Draw();
+        for (size_t i = 0; i < 100; i++)
+        {
+            for (size_t j = 0; j < 100; j++)
+            {
+                {
+                    VS_PerObjectCB data{};
+                    data.world = DirectX::XMMatrixTranslation(i * 2, 0.0f, j*2);
+                    g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
+                }
 
-        //for (size_t i = 0; i < 100; i++)
-        //{
-        //    for (size_t j = 0; j < 100; j++)
-        //    {
-        //        {
-        //            VS_PerObjectCB data{};
-        //            data.world = DirectX::XMMatrixTranslation(j * 2, 0.0f, i*2);
-        //            g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
-        //        }
+                {
+                    float r = static_cast<float>((std::rand() % 255)) + 1.0f;
+                    float g = static_cast<float>((std::rand() % 255)) + 1.0f;
+                    float b = static_cast<float>((std::rand() % 255)) + 1.0f;
 
-        //        {
-        //            DirectX::XMFLOAT3 eye = { 0.0f, 10.0f, 100.0f };
-        //            DirectX::XMFLOAT3 focus = { 0.0f, 0.0f, 0.0f };
-        //            DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
+                    PS_PerObjectCB data{};
+                    data.objectColor = { positions[i].x, positions[i].y, positions[i].z, 1.0f};
+                    g_shaderSet->UpdatePixelConstantBuffer(0, &data, sizeof(PS_PerObjectCB));
+                }
+            }
 
-        //            VS_PerFrameCB data;
-        //            data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
-        //            data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 1000.0f);
-        //            g_shaderSet->UpdateVertexConstantBuffer(1, &data, sizeof(VS_PerFrameCB));
-        //        }
-        //    }
-
-        //    g_model->Draw();
-        //}
+            g_model->Draw();
+        }
 
         m_dxgiSwapChain->Present(1, 0);
     }
@@ -152,9 +143,11 @@ namespace ve {
         
         for (auto& pos : positions)
         {
-            float x = static_cast<float>((std::rand() % 100)) + 1.0f;
-            float z = static_cast<float>((std::rand() % 100)) + 1.0f;
-            pos = { x, 0.0f, z };
+            float r = static_cast<float>((std::rand() % 255)) + 1.0f;
+            float g = static_cast<float>((std::rand() % 255)) + 1.0f;
+            float b = static_cast<float>((std::rand() % 255)) + 1.0f;
+
+            pos = { r / 255.0f, g / 255.0f, b / 255.0f };
         }
 
         g_shaderSet = std::make_unique<ShaderSet>(
@@ -163,7 +156,7 @@ namespace ve {
             *this
         );
 
-        g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
+        g_model = std::make_unique<Model>("Assets/Models/sphere.gltf");
     }
 
     ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)

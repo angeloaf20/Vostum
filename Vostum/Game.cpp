@@ -3,6 +3,7 @@
 #include "EventDispatcher.h"
 #include "Input.h"
 #include "Camera.h"
+#include "Timer.h"
 
 namespace ve {
 	Game::Game() :
@@ -24,6 +25,7 @@ namespace ve {
 
 		while (m_running)
 		{
+			m_timer->Tick();
 
 			m_window->PollEvents();
 
@@ -32,6 +34,7 @@ namespace ve {
 			// cleaner to move these somewhere else
 			//	|
 			//	v
+
 			auto& keyboard = Input::GetState<KeyboardState>();
 			auto& mouse = Input::GetState<MouseState>();
 			if (keyboard.IsKeyPressed(Key::Escape))
@@ -71,10 +74,7 @@ namespace ve {
 
 			DoFrame();
 
-			Input::Update();
-
-			//Sleep(16);
-			
+			Input::Update();			
 		}
 
 		return 0;
@@ -82,6 +82,12 @@ namespace ve {
 
 	bool Game::Init()
 	{
+		m_timer = std::make_unique<Timer>();
+		if (!m_timer)
+		{
+			return false;
+		}
+
 		m_window = std::make_unique<Window>(1280, 720, false);
 		if (!m_window)
 		{

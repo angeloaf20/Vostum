@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Camera.h"
+#include "Game.h"
 
 inline constexpr float PITCH_LIMIT = 89.0f;
 
@@ -17,6 +18,8 @@ namespace ve {
 
 	void Camera::Rotate(float dx, float dy)
 	{
+		auto dt = Game::Get().GetTimer().GetDeltaTime();
+
 		Yaw += dx * Sensitivity;
 		Pitch += dy * Sensitivity;
 
@@ -25,8 +28,9 @@ namespace ve {
 		const auto pitchRad = DirectX::XMConvertToRadians(Pitch);
 		const auto yawRad = DirectX::XMConvertToRadians(Yaw);
 
+		//auto rot = DirectX::XMQuaternionRotationRollPitchYaw(pitchRad, yawRad, 0.0f);
 		auto newRot = DirectX::XMQuaternionRotationRollPitchYaw(pitchRad, yawRad, 0.0f);
-		auto rot = DirectX::XMQuaternionSlerp(m_oldRot, newRot, 0.25f);
+		auto rot = DirectX::XMQuaternionSlerp(m_oldRot, newRot, 0.05f);
 		m_oldRot = rot;
 
 		const auto fwd = DirectX::XMVector3Normalize(DirectX::XMVector3Rotate(DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f), rot));
