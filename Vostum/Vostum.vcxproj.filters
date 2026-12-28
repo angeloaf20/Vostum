@@ -118,8 +118,10 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="..\Game\Assets\Shaders\standard.vert.hlsl" />
     <FxCompile Include="..\Game\Assets\Shaders\standard.pixel.hlsl">
+      <Filter>Source Files</Filter>
+    </FxCompile>
+    <FxCompile Include="..\Game\Assets\Shaders\standard.vert.hlsl">
       <Filter>Source Files</Filter>
     </FxCompile>
   </ItemGroup>

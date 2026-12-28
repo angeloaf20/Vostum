@@ -19,6 +19,18 @@ struct VS_PerFrameCB
     DirectX::XMMATRIX proj;
 };
 
+struct PS_PerObjectCB
+{
+    DirectX::XMFLOAT4 objectColor;
+};
+
+struct PS_PerFrameCB
+{
+    DirectX::XMFLOAT4 lightColor;
+    DirectX::XMFLOAT3 lightPosition;
+    DirectX::XMFLOAT3 viewPosition;
+};
+
 namespace ve {
     std::unique_ptr<ShaderSet> g_shaderSet = nullptr;
     std::unique_ptr<Model> g_model = nullptr;
@@ -39,6 +51,15 @@ namespace ve {
         EventDispatcher::RegisterListener(m_eventListener);
 
         CreateSwapChainResources();
+
+        {
+            D3D11_RASTERIZER_DESC desc{};
+            desc.CullMode = D3D11_CULL_BACK;
+            desc.FrontCounterClockwise = true;
+            desc.FillMode = D3D11_FILL_SOLID;
+
+            m_d3dDevice->CreateRasterizerState(&desc, m_rasterizerState.ReleaseAndGetAddressOf());
+        }
     }
 
 	Renderer::~Renderer()
@@ -63,28 +84,35 @@ namespace ve {
         m_d3dDeviceContext->ClearDepthStencilView(m_d3dDepthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
         m_d3dDeviceContext->OMSetRenderTargets(1, m_d3dRenderTargetView.GetAddressOf(), m_d3dDepthStencilView.Get());
         m_d3dDeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        m_d3dDeviceContext->RSSetState(m_rasterizerState.Get());
 
         g_shaderSet->Bind();
 
         {
             VS_PerObjectCB data{};
-            data.world = DirectX::XMMatrixTranslation(0.0f, 0.0f, 0.0f);
+            data.world = DirectX::XMMatrixTranslation(0.0f, 0.0f, 2.0f);
             g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
         }
 
         {
-            DirectX::XMFLOAT3 eye = { 0.0f, 0.0f, 10.0f };
-            DirectX::XMFLOAT3 focus = { 0.0f, 0.0f, 0.0f };
-            DirectX::XMFLOAT3 up = { 0.0f, 1.0f, 0.0f };
-
-            VS_PerFrameCB data;
-
+            VS_PerFrameCB data{};
             data.view = camera.ViewMatrix();
             data.proj = camera.ProjectionMatrix();
-
-            //data.view = DirectX::XMMatrixLookAtRH(DirectX::XMLoadFloat3(&eye), DirectX::XMLoadFloat3(&focus), DirectX::XMLoadFloat3(&up));
-            //data.proj = DirectX::XMMatrixPerspectiveFovRH(DirectX::XMConvertToRadians(45.0f), static_cast<float>(m_width) / m_height, 0.1f, 1000.0f);
             g_shaderSet->UpdateVertexConstantBuffer(1, &data, sizeof(VS_PerFrameCB));
+        }
+
+        {
+            PS_PerObjectCB data{};
+            data.objectColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+            g_shaderSet->UpdatePixelConstantBuffer(0, &data, sizeof(PS_PerObjectCB));
+        }
+
+        {
+            PS_PerFrameCB data{};
+            data.lightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+            data.lightPosition = { 0.0f, 0.0f, -10.5f };
+            data.viewPosition = camera.Position;
+            g_shaderSet->UpdatePixelConstantBuffer(1, &data, sizeof(PS_PerFrameCB));
         }
 
         g_model->Draw();
@@ -135,7 +163,7 @@ namespace ve {
             *this
         );
 
-        g_model = std::make_unique<Model>("Assets/Models/arrow.gltf");
+        g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
     }
 
     ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)
@@ -323,7 +351,7 @@ namespace ve {
 
         constexpr auto roundup = [](uint32_t val, uint32_t base) -> uint32_t {
             return (val + (base - 1)) & ~(base - 1);
-            };
+        };
 
         for (uint32_t i = 0; i < shaderDesc.ConstantBuffers; i++)
         {
@@ -333,7 +361,16 @@ namespace ve {
 
             D3D11_BUFFER_DESC desc{};
             desc.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-            desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+
+            if (useDynamicBuffers)
+            {
+                desc.Usage = D3D11_USAGE::D3D11_USAGE_DYNAMIC;
+            }
+            else
+            {
+                desc.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
+            }
+
             desc.CPUAccessFlags = D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
             desc.ByteWidth = roundup(sbDesc.Size, 16);
 

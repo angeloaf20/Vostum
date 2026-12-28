@@ -98,7 +98,7 @@ namespace ve {
 
 		m_window->DisableCursor();
 
-		m_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{ 0.0f, 0.0f, 1.0f });
+		m_camera = std::make_unique<Camera>(DirectX::XMFLOAT3{ 0.0f, 0.0f, -5.0f });
 
 		return true;
 	}

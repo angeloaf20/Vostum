@@ -58,12 +58,19 @@ namespace ve {
 
 	DirectX::XMMATRIX Camera::ViewMatrix() const
 	{
+		auto pos = Position;
+		if (pos.x == 0.0f
+			&& pos.y == 0.0f
+			&& pos.z == 0.0f)
+		{
+			pos.x += 0.00001f;
+			pos.y += 0.00001f;
+			pos.z += 0.00001f;
+		}
+
 		return DirectX::XMMatrixLookAtRH(
-			DirectX::XMLoadFloat3(&Position),
+			DirectX::XMLoadFloat3(&pos),
 			DirectX::XMVectorAdd(DirectX::XMLoadFloat3(&Position), DirectX::XMLoadFloat3(&Forward)),
-			//DirectX::XMVectorSet(0.0f, 0.0f, 7.5f, 0.0f),
-			//DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
-			//DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f)
 			DirectX::XMLoadFloat3(&Up)
 		);
 	}

@@ -47,6 +47,7 @@ namespace ve {
 
 		ComPtr<ID3D11RenderTargetView>	m_d3dRenderTargetView;
 		ComPtr<ID3D11DepthStencilView>	m_d3dDepthStencilView;
+		ComPtr<ID3D11RasterizerState>	m_rasterizerState;
 		int m_width, m_height;
 	};
 
