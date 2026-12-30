@@ -16,20 +16,16 @@ namespace ve {
 			Value Get(Handle handle);
 
 		private:
-			static size_t s_chunkSize = ChunkSize;
+			static constexpr size_t s_chunkSize = ChunkSize;
 			std::vector<size_t> m_freeList;
-			std::vector<std::vector<Value>> m_values;
+			std::vector<Value> m_values;
+			std::vector<Handle> m_indices;
 		};
 
 		template<typename Value, size_t ChunkSize>
 		inline Handle SlotMap<Value, ChunkSize>::EmplaceBack()
 		{
-			if (m_freeList.empty()) 
-			{
-				std::vector<Value> values{};
-
-
-			}
+			
 		}
 
 		template<typename Value, size_t ChunkSize>
@@ -40,7 +36,7 @@ namespace ve {
 		template<typename Value, size_t ChunkSize>
 		inline Value SlotMap<Value, ChunkSize>::Get(Handle handle)
 		{
-			return Value();
+			
 		}
 
 	}

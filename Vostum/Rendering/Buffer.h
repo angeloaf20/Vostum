@@ -25,9 +25,10 @@ namespace ve {
 		class VertexBuffer
 		{
 		public:
-			VertexBuffer(ComPtr<ID3D11Device> device);
+			VertexBuffer(Handle handle, ComPtr<ID3D11Device> device);
 
 		private:
+			Handle m_handle;
 			ComPtr<ID3D11Buffer> m_buffer;
 		};
 

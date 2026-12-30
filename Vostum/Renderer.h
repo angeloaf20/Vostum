@@ -78,9 +78,12 @@ namespace ve {
 		class VertexBuffer;
 		class IndexBuffer;
 		struct Handle;
+		struct Vertex;
 
 		class Renderer
 		{
+			Handle CreateVertexBuffer(const std::vector<Vertex&> vertices);
+
 		private:
 			core::SlotMap<VertexBuffer, 256> m_vbSlots;
 			core::SlotMap<IndexBuffer, 256> m_ibSlots;
