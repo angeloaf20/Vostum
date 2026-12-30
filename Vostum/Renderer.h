@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EventListener.h"
+#include "Containers/SlotMap.h"
 
 namespace ve {
 	class Camera;
@@ -30,6 +31,8 @@ namespace ve {
 		std::vector<ComPtr<ID3D11Buffer>>						CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
 		std::vector<ComPtr<ID3D11Buffer>>						CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
 		ComPtr<ID3D11InputLayout>								CreateInputLayout(ComPtr<ID3D11VertexShader>& vertexShader, ComPtr<ID3DBlob>& shaderBlob);
+
+		
 
 	private:
 		void InitDevice();
@@ -67,5 +70,20 @@ namespace ve {
 		m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
 
 		return result;
+	}
+}
+
+namespace ve {
+	namespace gfx {
+		class VertexBuffer;
+		class IndexBuffer;
+		struct Handle;
+
+		class Renderer
+		{
+		private:
+			core::SlotMap<VertexBuffer, 256> m_vbSlots;
+			core::SlotMap<IndexBuffer, 256> m_ibSlots;
+		};
 	}
 }
