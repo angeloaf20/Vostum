@@ -73,8 +73,10 @@ VertexOut main( VertexIn input )
     output.pos = mul(output.pos, view);
     output.pos = mul(output.pos, proj);
     
-    output.pixelPos = mul(float4(input.pos, 1.0), world).xyz;
-    output.norm = mul((float3x3)(transpose(inverse(world))), input.norm);
+    output.pixelPos = (float3) (mul(float4(input.pos, 1.0), world));
+    
+    float3x3 invWorld = (float3x3) (transpose(inverse(world)));
+    output.norm = mul(input.norm, invWorld);
     
 	return output;
 }

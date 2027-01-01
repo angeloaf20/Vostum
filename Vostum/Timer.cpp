@@ -32,5 +32,10 @@ namespace ve {
 		return m_deltaTime;
 	}
 
+	double Timer::GetTotalTime() const
+	{
+		return static_cast<double>(m_currentTime.QuadPart) / static_cast<double>(m_frequency.QuadPart);
+	}
+
 
 }

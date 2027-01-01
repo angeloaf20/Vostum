@@ -95,6 +95,7 @@ namespace ve {
         //}
 
         {
+
             VS_PerFrameCB data{};
             data.view = camera.ViewMatrix();
             data.proj = camera.ProjectionMatrix();
@@ -102,35 +103,44 @@ namespace ve {
         }
 
         {
+            auto t = Game::Get().GetTimer().GetTotalTime();
+            static float ypos = 0.0f;
+            ypos = sinf(t) * 10.0f;
+
             PS_PerFrameCB data{};
             data.lightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            data.lightPosition = { 0.0f, 1.0f, -1.0f };
+            data.lightPosition = { 0.0f, ypos, 0.0f };
             data.viewPosition = camera.Position;
             g_shaderSet->UpdatePixelConstantBuffer(1, &data, sizeof(PS_PerFrameCB));
         }
 
-        for (size_t i = 0; i < 100; i++)
+        static float angle = 0.0f;
+        angle += 10.0f * Game::Get().GetTimer().GetDeltaTime();
+
+        for (size_t i = 0; i < 10; i++)
         {
-            for (size_t j = 0; j < 100; j++)
+            for (size_t j = 0; j < 10; j++)
             {
                 {
                     VS_PerObjectCB data{};
-                    data.world = DirectX::XMMatrixTranslation(i * 2, 0.0f, j*2);
+                    data.world = DirectX::XMMatrixRotationY(DirectX::XMConvertToRadians(angle)) * DirectX::XMMatrixTranslation((i * 2) - 10.0f, 0.0f, (j * 2) - 10.0f);
                     g_shaderSet->UpdateVertexConstantBuffer(0, &data, sizeof(VS_PerObjectCB));
                 }
 
                 {
-                    float r = static_cast<float>((std::rand() % 255)) + 1.0f;
-                    float g = static_cast<float>((std::rand() % 255)) + 1.0f;
-                    float b = static_cast<float>((std::rand() % 255)) + 1.0f;
+                    static float r = static_cast<float>((std::rand() % 255)) + 1.0f;
+                    static float g = static_cast<float>((std::rand() % 255)) + 1.0f;
+                    static float b = static_cast<float>((std::rand() % 255)) + 1.0f;
 
                     PS_PerObjectCB data{};
-                    data.objectColor = { positions[i].x, positions[i].y, positions[i].z, 1.0f};
+                    data.objectColor = { r / 255.0f, g / 255.0f, b / 255.0f, 1.0f};
                     g_shaderSet->UpdatePixelConstantBuffer(0, &data, sizeof(PS_PerObjectCB));
                 }
+
+                g_model->Draw();
+
             }
 
-            g_model->Draw();
         }
 
         m_dxgiSwapChain->Present(1, 0);
@@ -156,7 +166,7 @@ namespace ve {
             *this
         );
 
-        g_model = std::make_unique<Model>("Assets/Models/sphere.gltf");
+        g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
     }
 
     ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)

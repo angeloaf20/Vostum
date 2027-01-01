@@ -9,6 +9,7 @@ namespace ve {
 
 		void Tick();
 		double GetDeltaTime() const;
+		double GetTotalTime() const;
 
 	private:
 		double m_deltaTime;
