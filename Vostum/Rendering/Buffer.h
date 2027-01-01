@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Handle.h"
 #include "Vertex.h"
 
 namespace ve {
@@ -25,14 +24,26 @@ namespace ve {
 		class VertexBuffer
 		{
 		public:
-			VertexBuffer(Handle handle, ComPtr<ID3D11Device> device);
+			VertexBuffer() = default;
+			VertexBuffer(ComPtr<ID3D11Device5>& device, std::vector<Vertex>& vertices);
+			VertexBuffer(const VertexBuffer&) noexcept;
+			VertexBuffer& operator=(const VertexBuffer&) noexcept;
 
 		private:
-			Handle m_handle;
 			ComPtr<ID3D11Buffer> m_buffer;
 		};
 
+		class IndexBuffer
+		{
+		public:
+			IndexBuffer() = default;
+			IndexBuffer(ComPtr<ID3D11Device5>& device, std::vector<uint32_t>& indices);
+			IndexBuffer(const IndexBuffer&) noexcept;
+			IndexBuffer& operator=(const IndexBuffer&) noexcept;
 
+		private:
+			ComPtr<ID3D11Buffer> m_buffer;
+		};
 	}
 
 }

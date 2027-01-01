@@ -663,3 +663,27 @@ namespace ve {
         }
     }
 }
+
+
+namespace ve {
+    namespace gfx {
+
+        Renderer::Renderer() :
+            m_vbSlots{ std::make_unique<VertexBufferPool>() },
+            m_ibSlots{ std::make_unique<IndexBufferPool>() }
+        {
+        }
+
+        core::Handle Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)
+        {
+            IndexBuffer buffer{ m_d3dDevice, indices };
+            return m_ibSlots->Emplace(buffer);
+        }
+
+        core::Handle Renderer::CreateVertexBuffer(std::vector<Vertex>& vertices)
+        {
+            VertexBuffer buffer{ m_d3dDevice, vertices };
+            return m_vbSlots->Emplace(buffer);
+        }
+    }
+}

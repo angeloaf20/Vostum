@@ -2,6 +2,7 @@
 
 #include "EventListener.h"
 #include "Containers/SlotMap.h"
+#include "Rendering/Buffer.h"
 
 namespace ve {
 	class Camera;
@@ -74,19 +75,26 @@ namespace ve {
 }
 
 namespace ve {
+	struct Vertex;
+
 	namespace gfx {
-		class VertexBuffer;
-		class IndexBuffer;
-		struct Handle;
-		struct Vertex;
+		using VertexBufferPool = core::SlotMap<VertexBuffer, (1 << 20)>;
+		using IndexBufferPool = core::SlotMap<IndexBuffer, (1 << 20)>;
 
 		class Renderer
 		{
-			Handle CreateVertexBuffer(const std::vector<Vertex&> vertices);
+			Renderer();
+
+			core::Handle CreateVertexBuffer(std::vector<Vertex>& vertices);
+			core::Handle CreateIndexBuffer(std::vector<uint32_t>& indices);
 
 		private:
-			core::SlotMap<VertexBuffer, 256> m_vbSlots;
-			core::SlotMap<IndexBuffer, 256> m_ibSlots;
+			std::unique_ptr<VertexBufferPool>	m_vbSlots;
+			std::unique_ptr<IndexBufferPool>	m_ibSlots;
+			ComPtr<IDXGIFactory7> 				m_dxgiFactory;
+			ComPtr<ID3D11Device5>				m_d3dDevice;
+			ComPtr<ID3D11DeviceContext4>		m_d3dDeviceContext;
+			ComPtr<IDXGISwapChain4>				m_dxgiSwapChain;
 		};
 	}
 }
