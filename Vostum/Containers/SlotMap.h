@@ -112,5 +112,3 @@ namespace ve {
         }
 	}
 }
-
-#include "SlotMap.ipp"
