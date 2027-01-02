@@ -7,6 +7,7 @@
 #include "Input.h"
 #include <random>
 #include "Camera.h"
+#include "Texture.h"
 
 struct VS_PerObjectCB
 {
@@ -60,6 +61,7 @@ namespace ve {
 
             m_d3dDevice->CreateRasterizerState(&desc, m_rasterizerState.ReleaseAndGetAddressOf());
         }
+
     }
 
 	Renderer::~Renderer()
@@ -167,6 +169,9 @@ namespace ve {
         );
 
         g_model = std::make_unique<Model>("Assets/Models/suzanne.gltf");
+
+        Texture2D tex{ "Assets/Textures/mytex.png", true };
+
     }
 
     ComPtr<ID3D11Buffer> Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)
@@ -257,19 +262,28 @@ namespace ve {
         return pixelShader;
     }
 
-    ComPtr<ID3D11Texture2D> Renderer::CreateTexture2D(const std::string &fileName)
+    ComPtr<ID3D11Texture2D> Renderer::CreateTexture2D(uint8_t* bytes, int width, int height, int channelCount)
     {
-        int width, height, nrComponents;
-        uint8_t* bytes = stbi_load(fileName.c_str(), &width, &height, &nrComponents, 0);
-        if (!bytes)
-        {
-            return nullptr;
-        }
-
         ComPtr<ID3D11Texture2D> result;
 
         D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = width;
+        desc.Height = height;
+        desc.MipLevels = 1;
         
+        desc.SampleDesc = {
+            .Count = 1,
+            .Quality = 0
+        };
+
+        D3D11_SUBRESOURCE_DATA data{};
+        data.pSysMem = bytes;
+        data.SysMemPitch = width * 4;
+        HRESULT hr = m_d3dDevice->CreateTexture2D(&desc, &data, result.ReleaseAndGetAddressOf());
+        if (FAILED(hr))
+        {
+            throw new std::runtime_error(std::format("ID3D11Device::CreateTexture2D failed: {}", hr));
+        }
 
         return result;
     }
@@ -674,26 +688,3 @@ namespace ve {
     }
 }
 
-
-namespace ve {
-    namespace gfx {
-
-        Renderer::Renderer() :
-            m_vbSlots{ std::make_unique<VertexBufferPool>() },
-            m_ibSlots{ std::make_unique<IndexBufferPool>() }
-        {
-        }
-
-        core::Handle Renderer::CreateIndexBuffer(std::vector<uint32_t>& indices)
-        {
-            IndexBuffer buffer{ m_d3dDevice, indices };
-            return m_ibSlots->Emplace(buffer);
-        }
-
-        core::Handle Renderer::CreateVertexBuffer(std::vector<Vertex>& vertices)
-        {
-            VertexBuffer buffer{ m_d3dDevice, vertices };
-            return m_vbSlots->Emplace(buffer);
-        }
-    }
-}

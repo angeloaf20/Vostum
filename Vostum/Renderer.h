@@ -1,8 +1,6 @@
 #pragma once
 
 #include "EventListener.h"
-#include "Containers/SlotMap.h"
-#include "Rendering/Buffer.h"
 
 namespace ve {
 	class Camera;
@@ -28,7 +26,7 @@ namespace ve {
 		bool													CompileShader(const std::wstring& fileName, const std::string& entryPoint, const std::string& profile, ComPtr<ID3DBlob>& shaderBlob) const;
 		ComPtr<ID3D11VertexShader>								CreateVertexShader(const std::wstring& fileName, ComPtr<ID3DBlob>& vertexShaderBlob) const;
 		ComPtr<ID3D11PixelShader>								CreatePixelShader(const std::wstring& fileName, ComPtr<ID3DBlob>& pixelShaderBlob) const;
-		ComPtr<ID3D11Texture2D>									CreateTexture2D(const std::string& fileName);
+		ComPtr<ID3D11Texture2D>									CreateTexture2D(uint8_t* bytes, int width, int height, int channelCount);
 		std::vector<ComPtr<ID3D11Buffer>>						CreateVertexConstantBuffers(ComPtr<ID3D11VertexShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
 		std::vector<ComPtr<ID3D11Buffer>>						CreatePixelConstantBuffers(ComPtr<ID3D11PixelShader>& shader, ComPtr<ID3DBlob>& blob, bool useDynamicBuffers);
 		ComPtr<ID3D11InputLayout>								CreateInputLayout(ComPtr<ID3D11VertexShader>& vertexShader, ComPtr<ID3DBlob>& shaderBlob);
@@ -52,6 +50,8 @@ namespace ve {
 		ComPtr<ID3D11RenderTargetView>	m_d3dRenderTargetView;
 		ComPtr<ID3D11DepthStencilView>	m_d3dDepthStencilView;
 		ComPtr<ID3D11RasterizerState>	m_rasterizerState;
+
+		// std::vector<RenderPass> m_renderPasses;
 		int m_width, m_height;
 	};
 
@@ -71,30 +71,5 @@ namespace ve {
 		m_d3dDevice->CreateBuffer(&desc, &data, result.ReleaseAndGetAddressOf());
 
 		return result;
-	}
-}
-
-namespace ve {
-	struct Vertex;
-
-	namespace gfx {
-		using VertexBufferPool = core::SlotMap<VertexBuffer, (1 << 20)>;
-		using IndexBufferPool = core::SlotMap<IndexBuffer, (1 << 20)>;
-
-		class Renderer
-		{
-			Renderer();
-
-			core::Handle CreateVertexBuffer(std::vector<Vertex>& vertices);
-			core::Handle CreateIndexBuffer(std::vector<uint32_t>& indices);
-
-		private:
-			std::unique_ptr<VertexBufferPool>	m_vbSlots;
-			std::unique_ptr<IndexBufferPool>	m_ibSlots;
-			ComPtr<IDXGIFactory7> 				m_dxgiFactory;
-			ComPtr<ID3D11Device5>				m_d3dDevice;
-			ComPtr<ID3D11DeviceContext4>		m_d3dDeviceContext;
-			ComPtr<IDXGISwapChain4>				m_dxgiSwapChain;
-		};
 	}
 }

@@ -7,7 +7,7 @@ namespace ve {
 	class RenderPass
 	{
 	public:
-		virtual void Apply(Scene& scene, Camera& camera);
+		virtual void Execute();
 	};
 }
 
