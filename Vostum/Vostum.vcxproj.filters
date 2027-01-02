@@ -131,18 +131,24 @@
     <ClInclude Include="Rendering\Buffer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+<<<<<<< HEAD
     <ClInclude Include="AssetManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+=======
+>>>>>>> 7a83e22b8b66de63bd9612153681092caa006b76
     <ClInclude Include="Containers\SlotMap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Handle.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+<<<<<<< HEAD
     <ClInclude Include="Rendering\Material.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+=======
+>>>>>>> 7a83e22b8b66de63bd9612153681092caa006b76
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="..\Game\Assets\Shaders\standard.pixel.hlsl">
